@@ -273,22 +273,6 @@ const localBackend = {
     };
   },
 
-  async getProducts(token) {
-    requireSession(token);
-    return getTable(DB_KEYS.PRODUCTS)
-      .filter(p => p.Actif)
-      .sort((a, b) => (Number(a.OrdreAffichage) || 0) - (Number(b.OrdreAffichage) || 0))
-      .map(p => ({
-        id: p.IDProduit,
-        name: p.NomProduit,
-        category: p.Categorie,
-        unit: p.Unite,
-        image: p.ImageURL || '',
-        description: p.Description || '',
-        order: Number(p.OrdreAffichage) || 0
-      }));
-  },
-
   async submitDeclaration(token, items) {
     const user = requireSession(token);
     if (!Array.isArray(items) || !items.length) {
@@ -436,10 +420,26 @@ const localBackend = {
     return true;
   },
 
-  async adminListProducts(token) {
+  async getProducts(token) {
+    requireSession(token);
+    return getTable(DB_KEYS.PRODUCTS)
+      .filter(p => p.Actif)
+      .sort((a, b) => String(a.NomProduit).localeCompare(String(b.NomProduit), 'fr', { sensitivity: 'base' }))
+      .map(p => ({
+        id: p.IDProduit,
+        name: p.NomProduit,
+        category: p.Categorie,
+        unit: p.Unite || 'pièce',
+        image: '',
+        description: '',
+        order: 0
+      }));
+  },
+
+   async adminListProducts(token) {
     requireAdmin(token);
     return getTable(DB_KEYS.PRODUCTS).sort(
-      (a, b) => (Number(a.OrdreAffichage) || 0) - (Number(b.OrdreAffichage) || 0)
+      (a, b) => String(a.NomProduit).localeCompare(String(b.NomProduit), 'fr', { sensitivity: 'base' })
     );
   },
 
@@ -447,12 +447,26 @@ const localBackend = {
     requireAdmin(token);
     const name = String(data.name || '').trim();
     const category = String(data.category || '').trim();
-    if (!name || !category) {
-      throw new Error('Nom et catégorie obligatoires.');
+    const allowedCategories = PRODUCT_FAMILIES.flatMap(f => f.cats);
+
+    if (!name) {
+      throw new Error('Le nom du produit est obligatoire.');
+    }
+    if (!allowedCategories.includes(category)) {
+      throw new Error('Sélectionne une catégorie valide dans la liste.');
     }
 
     const products = getTable(DB_KEYS.PRODUCTS);
     const id = String(data.id || '').trim();
+
+    const duplicate = products.some(
+      p => String(p.IDProduit) !== id &&
+           p.NomProduit.toLowerCase() === name.toLowerCase() &&
+           p.Categorie === category
+    );
+    if (duplicate) {
+      throw new Error('Ce produit existe déjà dans cette catégorie.');
+    }
 
     if (id) {
       const idx = products.findIndex(p => String(p.IDProduit) === id);
@@ -460,12 +474,7 @@ const localBackend = {
         products[idx] = {
           ...products[idx],
           NomProduit: name,
-          Categorie: category,
-          Unite: String(data.unit || 'pièce').trim(),
-          ImageURL: String(data.image || '').trim(),
-          Description: String(data.description || '').trim(),
-          OrdreAffichage: Number(data.order) || 0,
-          Actif: data.active !== undefined ? Boolean(data.active) : products[idx].Actif
+          Categorie: category
         };
         saveTable(DB_KEYS.PRODUCTS, products);
         return true;
@@ -476,12 +485,22 @@ const localBackend = {
       IDProduit: 'PROD_' + Date.now(),
       NomProduit: name,
       Categorie: category,
-      Unite: String(data.unit || 'pièce').trim(),
-      ImageURL: String(data.image || '').trim(),
-      Description: String(data.description || '').trim(),
-      OrdreAffichage: Number(data.order) || (products.length + 1),
+      Unite: 'pièce',
+      ImageURL: '',
+      Description: '',
+      OrdreAffichage: 0,
       Actif: true
     });
+    saveTable(DB_KEYS.PRODUCTS, products);
+    return true;
+  },
+
+  async adminSetProductActive(token, targetId, active) {
+    requireAdmin(token);
+    const products = getTable(DB_KEYS.PRODUCTS);
+    const idx = products.findIndex(p => String(p.IDProduit) === String(targetId));
+    if (idx === -1) throw new Error('Produit introuvable.');
+    products[idx].Actif = Boolean(active);
     saveTable(DB_KEYS.PRODUCTS, products);
     return true;
   },
@@ -1113,50 +1132,123 @@ async function adminView() {
 
     if (state.adminTab === 'products') {
       const a = await call('adminListProducts', state.token);
+      const categoryOptions = PRODUCT_FAMILIES.map(f => `
+        <optgroup label="${f.icon} ${escapeHtml(f.label)}">
+          ${f.cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
+        </optgroup>
+      `).join('');
+
       $('adminContent').innerHTML = `
         <section class="card">
-          <div class="row-between">
-            <h2 id="prodFormTitle" style="margin:0">Ajouter un produit</h2>
-            <button type="button" class="chip hidden" id="cancelEditProd">Annuler</button>
+          <div class="row-between" style="margin-bottom:14px">
+            <div>
+              <h2 id="prodFormTitle" style="margin:0">Ajouter un produit</h2>
+              <p class="muted small" style="margin:2px 0 0">Les produits sont classés automatiquement par ordre alphabétique.</p>
+            </div>
+            <span id="prodEditBadge" class="badge hidden">Mode édition</span>
           </div>
+
           <input type="hidden" id="prodId">
-          <div class="field"><input id="prodName" placeholder="Nom du produit"></div>
-          <div class="grid">
-            <div class="field"><input id="prodCat" placeholder="Catégorie"></div>
-            <div class="field"><input id="prodUnit" placeholder="Unité"></div>
+
+          <div class="admin-prod-form">
+            <div class="field">
+              <label for="prodName">Nom du produit</label>
+              <input id="prodName" placeholder="Ex. Cookie Caramel">
+            </div>
+            <div class="field">
+              <label for="prodCat">Catégorie</label>
+              <select id="prodCat">
+                <option value="">— Choisir une catégorie —</option>
+                ${categoryOptions}
+              </select>
+            </div>
           </div>
-          <div class="field"><input id="prodImage" placeholder="URL publique de l’image (facultatif)"></div>
-          <div class="field"><input id="prodDesc" placeholder="Description"></div>
-          <div class="field"><input id="prodOrder" type="number" placeholder="Ordre d’affichage"></div>
-          <button class="btn btn-primary btn-block" id="saveProduct">Enregistrer le produit</button>
+
+          <div class="admin-prod-actions">
+            <button type="button" class="btn btn-primary" id="saveProduct">Enregistrer le produit</button>
+            <button type="button" class="btn btn-secondary hidden" id="cancelEditProd">Annuler</button>
+          </div>
         </section>
+
         <section class="card">
-          <h2>Catalogue (${a.length})</h2>
-          ${a.map(p => `<div class="cart-line"><div><strong>${escapeHtml(p.NomProduit)}</strong><div class="small muted">${escapeHtml(p.Categorie)} · ${boolClient(p.Actif) ? 'Actif' : 'Inactif'}</div></div><button class="chip" data-editprod="${escapeHtml(p.IDProduit)}">Modifier</button></div>`).join('')}
+          <div class="admin-list-header">
+            <h2>Catalogue (${a.length})</h2>
+            <input id="adminProdSearch" class="admin-mini-search" placeholder="Filtrer un produit ou une catégorie…">
+          </div>
+          <div id="adminProdList"></div>
         </section>
       `;
+
+      const renderAdminProdList = (filterText = '') => {
+        const q = filterText.trim().toLowerCase();
+        const filtered = q
+          ? a.filter(p => p.NomProduit.toLowerCase().includes(q) || p.Categorie.toLowerCase().includes(q))
+          : a;
+
+        $('adminProdList').innerHTML = filtered.length
+          ? filtered.map(p => {
+              const active = boolClient(p.Actif);
+              return `
+                <div class="prod-admin-row ${active ? '' : 'is-inactive'}">
+                  <div style="min-width:0">
+                    <strong style="display:block;font-size:15px">${escapeHtml(p.NomProduit)}</strong>
+                    <div class="prod-admin-meta">
+                      <span class="cat-pill">${escapeHtml(p.Categorie)}</span>
+                      <span class="small muted">${active ? '● Actif' : '○ Masqué'}</span>
+                    </div>
+                  </div>
+                  <div class="prod-row-actions">
+                    <button type="button" class="chip" data-editprod="${escapeHtml(p.IDProduit)}">Modifier</button>
+                    <button type="button" class="chip" data-toggleprod="${escapeHtml(p.IDProduit)}" data-active="${!active}">
+                      ${active ? 'Masquer' : 'Activer'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '<div class="empty">Aucun produit ne correspond à la recherche.</div>';
+
+        document.querySelectorAll('[data-editprod]').forEach(b => b.onclick = () => {
+          const p = a.find(x => String(x.IDProduit) === b.dataset.editprod);
+          $('prodId').value = p.IDProduit;
+          $('prodName').value = p.NomProduit;
+          $('prodCat').value = p.Categorie;
+          $('prodFormTitle').textContent = 'Modifier le produit';
+          $('prodEditBadge').classList.remove('hidden');
+          $('cancelEditProd').classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.querySelectorAll('[data-toggleprod]').forEach(b => b.onclick = async () => {
+          try {
+            await call('adminSetProductActive', state.token, b.dataset.toggleprod, b.dataset.active === 'true');
+            await loadProducts();
+            adminView();
+          } catch (e) {
+            toast(e.message);
+          }
+        });
+      };
+
+      renderAdminProdList();
+
+      $('adminProdSearch').oninput = e => renderAdminProdList(e.target.value);
+
       $('cancelEditProd').onclick = () => {
         $('prodId').value = '';
         $('prodName').value = '';
         $('prodCat').value = '';
-        $('prodUnit').value = '';
-        $('prodImage').value = '';
-        $('prodDesc').value = '';
-        $('prodOrder').value = '';
         $('prodFormTitle').textContent = 'Ajouter un produit';
+        $('prodEditBadge').classList.add('hidden');
         $('cancelEditProd').classList.add('hidden');
       };
+
       $('saveProduct').onclick = async () => {
         try {
           await call('adminSaveProduct', state.token, {
             id: $('prodId').value,
             name: $('prodName').value,
-            category: $('prodCat').value,
-            unit: $('prodUnit').value,
-            image: $('prodImage').value,
-            description: $('prodDesc').value,
-            order: $('prodOrder').value,
-            active: true
+            category: $('prodCat').value
           });
           await loadProducts();
           toast('Produit enregistré.');
@@ -1165,19 +1257,6 @@ async function adminView() {
           toast(e.message);
         }
       };
-      document.querySelectorAll('[data-editprod]').forEach(b => b.onclick = () => {
-        const p = a.find(x => String(x.IDProduit) === b.dataset.editprod);
-        $('prodId').value = p.IDProduit;
-        $('prodName').value = p.NomProduit;
-        $('prodCat').value = p.Categorie;
-        $('prodUnit').value = p.Unite;
-        $('prodImage').value = p.ImageURL;
-        $('prodDesc').value = p.Description;
-        $('prodOrder').value = p.OrdreAffichage;
-        $('prodFormTitle').textContent = 'Modifier le produit';
-        $('cancelEditProd').classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
     }
 
     if (state.adminTab === 'declarations') {
