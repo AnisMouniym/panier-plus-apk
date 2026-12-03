@@ -751,68 +751,170 @@ function homeView() {
   $('openCart').onclick = () => { state.route = 'cart'; render(); };
 }
 
+const PRODUCT_FAMILIES = [
+  {
+    id: 'boissons',
+    label: 'Boissons & Cafés',
+    icon: '☕',
+    cats: [
+      'BOISSONS PRE-DOSEES',
+      'ALIMENTAIRES LIQUIDES',
+      'BOISSONS - POSITIONNANTES',
+      'BOISSONS - SODAS',
+      'CAFE'
+    ]
+  },
+  {
+    id: 'sandwichs',
+    label: 'Sandwichs & Salades',
+    icon: '🥪',
+    cats: [
+      'SALADES - GRANDES',
+      'SANDWICHS - PAIN DE FROMENT',
+      'SANDWICHS - PAINS DIVERS',
+      'SANDWICHS - PAVE RUSTIQUE'
+    ]
+  },
+  {
+    id: 'snacking',
+    label: 'Snacking chaud',
+    icon: '🥐',
+    cats: [
+      'BOULANGERIE',
+      'SNACK CHAUD',
+      'VIENNOISERIES',
+      'SNACK CHAUD TRANSF'
+    ]
+  },
+  {
+    id: 'desserts',
+    label: 'Pâtisseries & Desserts',
+    icon: '🍪',
+    cats: [
+      'PATISSERIES - MONO PORTION',
+      'PATISSERIES - MULTI PORTIONS',
+      'DESSERT TRANSF'
+    ]
+  }
+];
+
+function getFamilyId(category) {
+  const found = PRODUCT_FAMILIES.find(f => f.cats.includes(category));
+  return found ? found.id : 'snacking';
+}
+
 function catalogView() {
-  const cats = [...new Set(state.products.map(p => p.category))];
-  const totalCart = Object.values(state.cart).reduce((a, b) => a + b, 0);
+  const activeFamily = PRODUCT_FAMILIES.some(f => f.id === state.category)
+    ? state.category
+    : 'boissons';
+
+  const query = state.search.trim().toLowerCase();
+  const list = state.products.filter(p => {
+    if (query) {
+      return p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query);
+    }
+    return getFamilyId(p.category) === activeFamily;
+  });
+
+  const items = cartItems();
+  const totalCart = items.reduce((sum, x) => sum + x.quantity, 0);
 
   $('view').innerHTML = `
     <div class="eyebrow">Catalogue</div>
     <h1>Compose ton panier</h1>
-    <p class="muted">Choisis tes produits dans chaque catégorie.</p>
 
-    ${cats.length ? cats.map(cat => {
-      const catProducts = state.products.filter(p => p.category === cat);
-      const selectedInCat = catProducts.filter(p => (state.cart[p.id] || 0) > 0);
-      const catCount = selectedInCat.reduce((sum, p) => sum + state.cart[p.id], 0);
-
-      return `
-        <section class="card">
-          <div class="row-between">
-            <h2 style="margin:0">${escapeHtml(cat)}</h2>
-            ${catCount ? `<span class="badge">${catCount} sélectionné(s)</span>` : ''}
-          </div>
-
-          <div class="field" style="margin-bottom:${selectedInCat.length ? '10px' : '0'}">
-            <select class="cat-select" style="font-size:16px">
-              <option value="">— Choisir un produit (${escapeHtml(cat)}) —</option>
-              ${catProducts.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('')}
-            </select>
-          </div>
-
-          ${selectedInCat.map(p => `
-            <div class="cart-line">
-              <div>
-                <strong>${escapeHtml(p.name)}</strong>
-                ${p.description ? `<div class="muted small">${escapeHtml(p.description)}</div>` : ''}
-              </div>
-              <div class="qty-control">
-                <button data-minus="${escapeHtml(p.id)}" aria-label="Retirer">−</button>
-                <strong>${state.cart[p.id]}</strong>
-                <button data-plus="${escapeHtml(p.id)}" aria-label="Ajouter">+</button>
-              </div>
-            </div>
+    <div class="kiosk-layout">
+      <div>
+        <div class="family-grid">
+          ${PRODUCT_FAMILIES.map(f => `
+            <button type="button" class="family-btn ${!query && activeFamily === f.id ? 'active' : ''}" data-family="${f.id}">
+              <span class="family-icon">${f.icon}</span>
+              <span>${f.label}</span>
+            </button>
           `).join('')}
-        </section>
-      `;
-    }).join('') : '<div class="card empty">Aucun produit disponible.</div>'}
+        </div>
 
-    <div style="position:sticky;bottom:78px;margin-top:16px">
-      <button class="btn btn-primary btn-block" id="viewCart">Voir mon panier (${totalCart}) →</button>
+        <div class="search" style="margin-top:0">
+          <input id="productSearch" placeholder="Rechercher parmi les ${state.products.length} produits…" value="${escapeHtml(state.search)}">
+        </div>
+
+        <div class="tactile-grid">
+          ${list.length ? list.map(p => {
+            const q = state.cart[p.id] || 0;
+            return `
+              <article class="tactile-card ${q > 0 ? 'in-cart' : ''}">
+                <div>
+                  <div class="tactile-subcat">${escapeHtml(p.category)}</div>
+                  <div class="tactile-title">${escapeHtml(p.name)}</div>
+                </div>
+                ${q > 0 ? `
+                  <div class="tactile-stepper">
+                    <button type="button" data-minus="${escapeHtml(p.id)}" aria-label="Retirer">−</button>
+                    <strong>${q}</strong>
+                    <button type="button" data-plus="${escapeHtml(p.id)}" aria-label="Ajouter">+</button>
+                  </div>
+                ` : `
+                  <button type="button" class="btn-add-tile" data-plus="${escapeHtml(p.id)}">+ Ajouter</button>
+                `}
+              </article>
+            `;
+          }).join('') : '<div class="card empty" style="grid-column:1/-1">Aucun produit trouvé.</div>'}
+        </div>
+      </div>
+
+      <aside class="card kiosk-cart-sticky">
+        <div class="row-between" style="margin-bottom:10px">
+          <h2 style="margin:0">Mon panier</h2>
+          <span class="badge">${totalCart} article(s)</span>
+        </div>
+
+        ${items.length ? items.map(x => `
+          <div class="cart-line">
+            <div style="min-width:0">
+              <strong style="display:block;font-size:13px">${escapeHtml(x.product.name)}</strong>
+              <span class="muted small">${escapeHtml(x.product.category)}</span>
+            </div>
+            <div class="qty-control">
+              <button type="button" data-minus="${escapeHtml(x.id)}">−</button>
+              <strong>${x.quantity}</strong>
+              <button type="button" data-plus="${escapeHtml(x.id)}">+</button>
+            </div>
+          </div>
+        `).join('') : '<div class="empty" style="padding:20px 10px">Sélectionne tes produits à gauche.</div>'}
+
+        <div style="margin-top:14px">
+          <button type="button" class="btn btn-primary btn-block" id="confirmOrder" ${items.length ? '' : 'disabled'}>
+            Confirmer ma déclaration
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <div class="mobile-cart-bar" style="position:sticky;bottom:78px;margin-top:16px">
+      <button type="button" class="btn btn-primary btn-block" id="viewCart">Voir mon panier (${totalCart}) →</button>
     </div>
   `;
 
-  document.querySelectorAll('.cat-select').forEach(sel => {
-    sel.onchange = e => {
-      const id = e.target.value;
-      if (!id) return;
-      state.cart[id] = Math.min(99, (state.cart[id] || 0) + 1);
+  document.querySelectorAll('[data-family]').forEach(b => {
+    b.onclick = () => {
+      state.category = b.dataset.family;
+      state.search = '';
       catalogView();
     };
   });
 
+  $('productSearch').oninput = e => {
+    state.search = e.target.value;
+    catalogView();
+    const i = $('productSearch');
+    i.focus();
+    i.setSelectionRange(i.value.length, i.value.length);
+  };
+
   document.querySelectorAll('[data-plus]').forEach(b => b.onclick = () => changeQty(b.dataset.plus, 1));
   document.querySelectorAll('[data-minus]').forEach(b => b.onclick = () => changeQty(b.dataset.minus, -1));
-  $('viewCart').onclick = () => { state.route = 'cart'; render(); };
+  if ($('confirmOrder')) $('confirmOrder').onclick = () => confirmOrder();
+  if ($('viewCart')) $('viewCart').onclick = () => { state.route = 'cart'; render(); };
 }
 
 function changeQty(id, delta) {
