@@ -619,18 +619,18 @@ p {
 }
 
 /* ==========================================================================
-   BORNE TACTILE (APPROCHE 1 : 4 FAMILLES + PANIER EN DIRECT)
+   BORNE TACTILE (OPTION COMBO : 5 FAMILLES + SOUS-FILTRES + TAILLES + COMPACT)
    ========================================================================== */
 .kiosk-layout {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 20px;
+  gap: 18px;
   align-items: start;
 }
 
 @media (min-width: 768px) {
   .kiosk-layout {
-    grid-template-columns: 1fr 330px;
+    grid-template-columns: 1fr 320px;
   }
   .kiosk-cart-sticky {
     position: sticky;
@@ -644,13 +644,13 @@ p {
 .family-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 @media (min-width: 600px) {
   .family-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 }
 
@@ -659,14 +659,15 @@ p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 14px 10px;
-  border-radius: 16px;
+  gap: 5px;
+  padding: 12px 6px;
+  border-radius: 15px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.2;
   text-align: center;
   transition: transform 0.1s, background 0.15s, border-color 0.15s;
 }
@@ -676,7 +677,7 @@ p {
 }
 
 .family-btn .family-icon {
-  font-size: 26px;
+  font-size: 23px;
   line-height: 1;
 }
 
@@ -687,86 +688,145 @@ p {
   box-shadow: var(--shadow);
 }
 
-.tactile-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 12px;
-}
-
-.tactile-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 14px;
+.subfilter-bar {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  box-shadow: var(--shadow);
-  transition: border-color 0.15s;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 0 12px;
 }
 
-.tactile-card.in-cart {
-  border: 2px solid var(--green);
-}
-
-.tactile-subcat {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.sub-chip {
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--surface);
   color: var(--muted);
-  margin-bottom: 4px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.tactile-title {
-  font-weight: 800;
-  font-size: 14px;
-  line-height: 1.3;
-}
-
-.btn-add-tile {
-  width: 100%;
-  border: 0;
-  border-radius: 11px;
-  padding: 10px;
+.sub-chip.active {
   background: var(--green-soft);
   color: var(--green-dark);
-  font-weight: 800;
-  font-size: 14px;
+  border-color: var(--green);
 }
 
-[data-theme="dark"] .btn-add-tile {
+[data-theme="dark"] .sub-chip.active {
   color: #d8eee0;
 }
 
-.tactile-stepper {
+.compact-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 9px;
+}
+
+.compact-tile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--green-soft);
-  border-radius: 11px;
-  padding: 3px;
+  gap: 10px;
+  min-height: 56px;
+  transition: border-color 0.12s;
 }
 
-.tactile-stepper button {
-  width: 34px;
-  height: 34px;
+.compact-tile.in-cart {
+  border: 2px solid var(--green);
+}
+
+.compact-tile.dual-tile {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.compact-name {
+  font-weight: 750;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.btn-compact-add {
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
+  padding: 7px 12px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-weight: 800;
+  font-size: 13px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .btn-compact-add {
+  color: #d8eee0;
+}
+
+.compact-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--green-soft);
+  border-radius: 10px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.compact-stepper button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
   background: var(--green);
   color: #fff;
   font-weight: 900;
-  font-size: 18px;
+  font-size: 16px;
 }
 
-.tactile-stepper strong {
-  font-size: 15px;
+.compact-stepper strong {
+  min-width: 16px;
+  text-align: center;
+  font-size: 13px;
   color: var(--green-dark);
 }
 
-[data-theme="dark"] .tactile-stepper strong {
+[data-theme="dark"] .compact-stepper strong {
   color: #edf5ef;
+}
+
+.size-row {
+  display: flex;
+  gap: 6px;
+}
+
+.size-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.size-slot .btn-compact-add {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.size-slot .compact-stepper {
+  width: 100%;
+  justify-content: space-between;
+  padding: 2px 4px;
+}
+
+.size-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
 }
 
 /* ==========================================================================
