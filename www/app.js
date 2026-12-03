@@ -772,69 +772,137 @@ function homeView() {
 
 const PRODUCT_FAMILIES = [
   {
-    id: 'boissons',
-    label: 'Boissons & Cafés',
+    id: 'cafes',
+    label: 'Cafés & Chauds',
     icon: '☕',
-    cats: [
-      'BOISSONS PRE-DOSEES',
-      'ALIMENTAIRES LIQUIDES',
-      'BOISSONS - POSITIONNANTES',
-      'BOISSONS - SODAS',
-      'CAFE'
+    cats: ['CAFE', 'BOISSONS PRE-DOSEES', 'ALIMENTAIRES LIQUIDES'],
+    subs: [
+      { id: 'all', label: 'Tout' },
+      { id: 'espressos', label: 'Espressos & Cafés', test: p => p.category === 'CAFE' || /cortado|macchiato|flat white|con panna/i.test(p.name) },
+      { id: 'lattes', label: 'Lattes & Chocolats', test: p => /latte|cappuccino|chocolat|chai|frapino|lait chaud/i.test(p.name) },
+      { id: 'thes', label: 'Thés', test: p => p.category === 'BOISSONS PRE-DOSEES' }
+    ]
+  },
+  {
+    id: 'fraiches',
+    label: 'Boissons fraîches',
+    icon: '🥤',
+    cats: ['BOISSONS - SODAS', 'BOISSONS - POSITIONNANTES'],
+    subs: [
+      { id: 'all', label: 'Tout' },
+      { id: 'eaux', label: 'Eaux', test: p => /evian|pellegrino|volvic/i.test(p.name) },
+      { id: 'jus', label: 'Jus & Smoothies', test: p => /jus|smoothie|kombucha/i.test(p.name) },
+      { id: 'sodas', label: 'Sodas & Thés glacés', test: p => p.category === 'BOISSONS - SODAS' || p.category === 'BOISSONS - POSITIONNANTES' }
     ]
   },
   {
     id: 'sandwichs',
     label: 'Sandwichs & Salades',
     icon: '🥪',
-    cats: [
-      'SALADES - GRANDES',
-      'SANDWICHS - PAIN DE FROMENT',
-      'SANDWICHS - PAINS DIVERS',
-      'SANDWICHS - PAVE RUSTIQUE'
+    cats: ['SALADES - GRANDES', 'SANDWICHS - PAIN DE FROMENT', 'SANDWICHS - PAINS DIVERS', 'SANDWICHS - PAVE RUSTIQUE'],
+    subs: [
+      { id: 'all', label: 'Tout' },
+      { id: 'baguettes', label: 'Baguettes', test: p => p.category === 'SANDWICHS - PAIN DE FROMENT' },
+      { id: 'pains', label: 'Bagels & Petits pains', test: p => p.category === 'SANDWICHS - PAINS DIVERS' || p.category === 'SANDWICHS - PAVE RUSTIQUE' },
+      { id: 'salades', label: 'Salades', test: p => p.category === 'SALADES - GRANDES' }
     ]
   },
   {
     id: 'snacking',
     label: 'Snacking chaud',
     icon: '🥐',
-    cats: [
-      'BOULANGERIE',
-      'SNACK CHAUD',
-      'VIENNOISERIES',
-      'SNACK CHAUD TRANSF'
+    cats: ['BOULANGERIE', 'SNACK CHAUD', 'VIENNOISERIES', 'SNACK CHAUD TRANSF'],
+    subs: [
+      { id: 'all', label: 'Tout' },
+      { id: 'chaud', label: 'Focaccias, Toasts & Croissants salés', test: p => p.category === 'SNACK CHAUD' || p.category === 'SNACK CHAUD TRANSF' },
+      { id: 'viennoiseries', label: 'Viennoiseries & Bretzel', test: p => p.category === 'VIENNOISERIES' || p.category === 'BOULANGERIE' }
     ]
   },
   {
     id: 'desserts',
     label: 'Pâtisseries & Desserts',
     icon: '🍪',
-    cats: [
-      'PATISSERIES - MONO PORTION',
-      'PATISSERIES - MULTI PORTIONS',
-      'DESSERT TRANSF'
+    cats: ['PATISSERIES - MONO PORTION', 'PATISSERIES - MULTI PORTIONS', 'DESSERT TRANSF'],
+    subs: [
+      { id: 'all', label: 'Tout' },
+      { id: 'mono', label: 'Cookies, Brownies & Buns', test: p => p.category === 'PATISSERIES - MONO PORTION' },
+      { id: 'multi', label: 'Cakes & Cheesecakes', test: p => p.category === 'PATISSERIES - MULTI PORTIONS' },
+      { id: 'autres', label: 'Fruits, Yaourts & Muffins', test: p => p.category === 'DESSERT TRANSF' }
     ]
   }
 ];
 
-function getFamilyId(category) {
-  const found = PRODUCT_FAMILIES.find(f => f.cats.includes(category));
+function getProductFamilyId(p) {
+  if (p.category === 'ALIMENTAIRES LIQUIDES' && /evian|pellegrino|volvic|jus|smoothie|kombucha/i.test(p.name)) {
+    return 'fraiches';
+  }
+  const found = PRODUCT_FAMILIES.find(f => f.cats.includes(p.category));
   return found ? found.id : 'snacking';
 }
 
+function buildDisplayTiles(products) {
+  const tiles = [];
+  const groups = new Map();
+
+  products.forEach(p => {
+    const match = p.name.match(/^(.*?)\s*\((S|STD)\)$/i);
+    if (match) {
+      const baseName = match[1].trim();
+      const size = match[2].toUpperCase();
+      const key = `${p.category}::${baseName.toLowerCase()}`;
+      if (!groups.has(key)) {
+        groups.set(key, { baseName, category: p.category, variants: {} });
+      }
+      groups.get(key).variants[size] = p;
+    } else {
+      tiles.push({ type: 'single', product: p });
+    }
+  });
+
+  groups.forEach(g => {
+    if (g.variants.S && g.variants.STD) {
+      tiles.push({ type: 'dual', baseName: g.baseName, S: g.variants.S, STD: g.variants.STD });
+    } else {
+      tiles.push({ type: 'single', product: g.variants.S || g.variants.STD });
+    }
+  });
+
+  return tiles.sort((a, b) => {
+    const nameA = a.type === 'dual' ? a.baseName : a.product.name;
+    const nameB = b.type === 'dual' ? b.baseName : b.product.name;
+    return nameA.localeCompare(nameB, 'fr', { sensitivity: 'base' });
+  });
+}
+
+function renderSizeControl(prod, label) {
+  const q = state.cart[prod.id] || 0;
+  if (q > 0) {
+    return `
+      <div class="compact-stepper">
+        <button type="button" data-minus="${escapeHtml(prod.id)}" aria-label="Retirer ${label}">−</button>
+        <span><span class="size-tag">${label}</span> <strong>${q}</strong></span>
+        <button type="button" data-plus="${escapeHtml(prod.id)}" aria-label="Ajouter ${label}">+</button>
+      </div>
+    `;
+  }
+  return `<button type="button" class="btn-compact-add" data-plus="${escapeHtml(prod.id)}">+ ${label}</button>`;
+}
+
 function catalogView() {
-  const activeFamily = PRODUCT_FAMILIES.some(f => f.id === state.category)
-    ? state.category
-    : 'boissons';
+  const activeFamObj = PRODUCT_FAMILIES.find(f => f.id === state.category) || PRODUCT_FAMILIES[0];
+  const activeSubId = activeFamObj.subs.some(s => s.id === state.subFilter) ? state.subFilter : 'all';
+  const activeSubObj = activeFamObj.subs.find(s => s.id === activeSubId) || activeFamObj.subs[0];
 
   const query = state.search.trim().toLowerCase();
-  const list = state.products.filter(p => {
+  const filteredProducts = state.products.filter(p => {
     if (query) {
       return p.name.toLowerCase().includes(query) || p.category.toLowerCase().includes(query);
     }
-    return getFamilyId(p.category) === activeFamily;
+    if (getProductFamilyId(p) !== activeFamObj.id) return false;
+    return activeSubObj.test ? activeSubObj.test(p) : true;
   });
 
+  const displayTiles = buildDisplayTiles(filteredProducts);
   const items = cartItems();
   const totalCart = items.reduce((sum, x) => sum + x.quantity, 0);
 
@@ -846,34 +914,52 @@ function catalogView() {
       <div>
         <div class="family-grid">
           ${PRODUCT_FAMILIES.map(f => `
-            <button type="button" class="family-btn ${!query && activeFamily === f.id ? 'active' : ''}" data-family="${f.id}">
+            <button type="button" class="family-btn ${!query && activeFamObj.id === f.id ? 'active' : ''}" data-family="${f.id}">
               <span class="family-icon">${f.icon}</span>
               <span>${f.label}</span>
             </button>
           `).join('')}
         </div>
 
-        <div class="search" style="margin-top:0">
+        ${!query && activeFamObj.subs.length > 1 ? `
+          <div class="subfilter-bar">
+            ${activeFamObj.subs.map(s => `
+              <button type="button" class="sub-chip ${activeSubObj.id === s.id ? 'active' : ''}" data-sub="${s.id}">${s.label}</button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <div class="search" style="margin:0 0 12px">
           <input id="productSearch" placeholder="Rechercher parmi les ${state.products.length} produits…" value="${escapeHtml(state.search)}">
         </div>
 
-        <div class="tactile-grid">
-          ${list.length ? list.map(p => {
+        <div class="compact-grid">
+          ${displayTiles.length ? displayTiles.map(tile => {
+            if (tile.type === 'dual') {
+              const inCart = (state.cart[tile.S.id] || 0) + (state.cart[tile.STD.id] || 0) > 0;
+              return `
+                <article class="compact-tile dual-tile ${inCart ? 'in-cart' : ''}">
+                  <div class="compact-name">${escapeHtml(tile.baseName)}</div>
+                  <div class="size-row">
+                    <div class="size-slot">${renderSizeControl(tile.S, 'S')}</div>
+                    <div class="size-slot">${renderSizeControl(tile.STD, 'STD')}</div>
+                  </div>
+                </article>
+              `;
+            }
+            const p = tile.product;
             const q = state.cart[p.id] || 0;
             return `
-              <article class="tactile-card ${q > 0 ? 'in-cart' : ''}">
-                <div>
-                  <div class="tactile-subcat">${escapeHtml(p.category)}</div>
-                  <div class="tactile-title">${escapeHtml(p.name)}</div>
-                </div>
+              <article class="compact-tile ${q > 0 ? 'in-cart' : ''}">
+                <div class="compact-name">${escapeHtml(p.name)}</div>
                 ${q > 0 ? `
-                  <div class="tactile-stepper">
+                  <div class="compact-stepper">
                     <button type="button" data-minus="${escapeHtml(p.id)}" aria-label="Retirer">−</button>
                     <strong>${q}</strong>
                     <button type="button" data-plus="${escapeHtml(p.id)}" aria-label="Ajouter">+</button>
                   </div>
                 ` : `
-                  <button type="button" class="btn-add-tile" data-plus="${escapeHtml(p.id)}">+ Ajouter</button>
+                  <button type="button" class="btn-compact-add" data-plus="${escapeHtml(p.id)}">+ Ajouter</button>
                 `}
               </article>
             `;
@@ -917,7 +1003,15 @@ function catalogView() {
   document.querySelectorAll('[data-family]').forEach(b => {
     b.onclick = () => {
       state.category = b.dataset.family;
+      state.subFilter = 'all';
       state.search = '';
+      catalogView();
+    };
+  });
+
+  document.querySelectorAll('[data-sub]').forEach(b => {
+    b.onclick = () => {
+      state.subFilter = b.dataset.sub;
       catalogView();
     };
   });
