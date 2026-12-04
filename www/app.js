@@ -8,7 +8,7 @@ const DB_KEYS = {
   SESSIONS: 'pp_db_sessions'
 };
 
-const CATALOG_VERSION = '2026-12-v2';
+const CATALOG_VERSION = '2026-12-v3';
 
 const DEFAULT_CATALOG = [
   // BOISSONS PRE-DOSEES
@@ -18,14 +18,21 @@ const DEFAULT_CATALOG = [
   ['BOISSONS PRE-DOSEES', 'THE MAX MORNING BLACK'],
   ['BOISSONS PRE-DOSEES', 'THE MINDFULL CAMILLE'],
 
-  // ALIMENTAIRES LIQUIDES
+  // ALIMENTAIRES LIQUIDES (Eaux, Jus, Smoothies & Kombuchas)
+  ['ALIMENTAIRES LIQUIDES', 'CIAO KOMBUCHA 330ML (FRUITS ROUGES, PECHE)'],
   ['ALIMENTAIRES LIQUIDES', 'EVIAN (50 CL, 1L)'],
+  ['ALIMENTAIRES LIQUIDES', 'JUS ANDROS 25CL (ACE ORANGE CAROTTE CITRON, ORANGE PRESSEE, POMME)'],
+  ['ALIMENTAIRES LIQUIDES', 'JUS INNOCENT ENERGIE CHERIE 330ML'],
   ['ALIMENTAIRES LIQUIDES', 'SAN PELLEGRINO PET 0,5L'],
+  ['ALIMENTAIRES LIQUIDES', 'SUPERSMOOTHIE INNOCENT 300ML (ANTIOXY KIWI CITRON, DEFENSE MANGUE COCO, ENERGY FRAISE CERISE)'],
   ['ALIMENTAIRES LIQUIDES', 'VOLVIC 50CL (CITRON ZEST, ZEST PECHE)'],
+
+  // ALIMENTAIRES LIQUIDES (Boissons chaudes, Lattes, Frapinos & Thés glacés)
   ['ALIMENTAIRES LIQUIDES', 'CAFE LATTE (S)'],
   ['ALIMENTAIRES LIQUIDES', 'CAFE LATTE (STD)'],
   ['ALIMENTAIRES LIQUIDES', 'CAPPUCCINO'],
   ['ALIMENTAIRES LIQUIDES', 'CARAMEL COOKIE CHOCOLAT CHAUD (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'CARAMEL COOKIE CHOCOLAT CHAUD (STD)'],
   ['ALIMENTAIRES LIQUIDES', 'CARAMEL COOKIE LATTE (S)'],
   ['ALIMENTAIRES LIQUIDES', 'CARAMEL COOKIE LATTE (STD)'],
   ['ALIMENTAIRES LIQUIDES', 'CARAMEL LATTE (S)'],
@@ -34,7 +41,6 @@ const DEFAULT_CATALOG = [
   ['ALIMENTAIRES LIQUIDES', 'CARAMEL SALE LATTE (STD)'],
   ['ALIMENTAIRES LIQUIDES', 'CHAI LATTE (S)'],
   ['ALIMENTAIRES LIQUIDES', 'CHAI LATTE (STD)'],
-  ['ALIMENTAIRES LIQUIDES', 'CHAI SPICE 1,5KG'],
   ['ALIMENTAIRES LIQUIDES', 'CHOCOLAT CHAUD (S)'],
   ['ALIMENTAIRES LIQUIDES', 'CHOCOLAT CHAUD (STD)'],
   ['ALIMENTAIRES LIQUIDES', 'CHRISTMAS CHAI LATTE (S)'],
@@ -46,14 +52,61 @@ const DEFAULT_CATALOG = [
   ['ALIMENTAIRES LIQUIDES', 'ESPRESSO CON PANNA'],
   ['ALIMENTAIRES LIQUIDES', 'ESPRESSO MACCHIATO'],
   ['ALIMENTAIRES LIQUIDES', 'FLAT WHITE'],
-  ['ALIMENTAIRES LIQUIDES', 'FRAPINO (CARAMEL, CHOCOLAT, FRAISE, MOCHA, VANILLE)'],
-  ['ALIMENTAIRES LIQUIDES', 'ICED LATTE (NATURE, CARAMEL, CARAMEL SALE, VANILLE)'],
-  ['ALIMENTAIRES LIQUIDES', 'LAIT CHAUD'],
-  ['ALIMENTAIRES LIQUIDES', 'MATCHA LATTE (CHAUD, GLACE, FRAISE, VANILLE)'],
-  ['ALIMENTAIRES LIQUIDES', 'MOCHA LATTE (CHAUD, GLACE, CHOCOLAT BLANC)'],
-  ['ALIMENTAIRES LIQUIDES', 'JUS (ANDROS, INNOCENT)'],
-  ['ALIMENTAIRES LIQUIDES', 'SUPERSMOOTHIE'],
-  ['ALIMENTAIRES LIQUIDES', 'CIAO KOMBUCHA'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CAFE CARAMEL (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CAFE CARAMEL (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CAFE MOCHA (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CAFE MOCHA (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CARAMEL COOKIE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CARAMEL COOKIE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CREME CARAMEL SALE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CREME CARAMEL SALE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CREME CHOCOLAT (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CREME CHOCOLAT (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CREME FRAISE VANILLE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO CREME FRAISE VANILLE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO VEGAN CHOCOLAT (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO VEGAN CHOCOLAT (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO VEGAN FRAISE VANILLE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'FRAPINO VEGAN FRAISE VANILLE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED AMERICANO'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CARAMEL COOKIE LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CARAMEL COOKIE LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CARAMEL COOKIE MATCHA (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CARAMEL COOKIE MATCHA (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CARAMEL LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CARAMEL LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CARAMEL SALE LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CARAMEL SALE LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CHAI (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CHAI (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CHRISTMAS LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CHRISTMAS LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED CINNAMON BUN MATCHA (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED MATCHA LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED MATCHA LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED MOCHA LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED MOCHA LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED VANILLE LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'ICED VANILLE LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'LAIT CHAUD (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'LAIT CHAUD (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'LATTE MACCHIATO (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'MATCHA LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'MATCHA LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'MATCHA LATTE MANGUE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'MATCHA LATTE MANGUE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'MATCHA LATTE VANILLE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'MATCHA LATTE VANILLE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'MOCHA LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'MOCHA LATTE (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'THE GLACE CITRON PASSION (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'THE GLACE CITRON PASSION (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'THE GLACE FRAISE CITRON (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'THE GLACE FRAISE CITRON (STD)'],
+  ['ALIMENTAIRES LIQUIDES', 'VANILLE LATTE (S)'],
+  ['ALIMENTAIRES LIQUIDES', 'VANILLE LATTE (STD)'],
 
   // BOISSONS - POSITIONNANTES
   ['BOISSONS - POSITIONNANTES', 'JOMO 35CL (MANGUE, THE VERT MENTHE CITR GING)'],
@@ -67,9 +120,9 @@ const DEFAULT_CATALOG = [
   // CAFE
   ['CAFE', 'AMERICANO'],
   ['CAFE', 'CAFE ALLONGE'],
-  ['CAFE', 'CAFE GENERIQUE ESPRESSO HOUSE'],
   ['CAFE', 'ESPRESSO (SINGLE, DOUBLE, LUNGO, RISTRETTO, DOUBLE RISTRETTO)'],
   ['CAFE', 'EXTRA SHOT'],
+  ['CAFE', 'SIGNATURE BREW (S)'],
   ['CAFE', 'SIGNATURE BREW (STD)'],
 
   // BOULANGERIE
@@ -740,28 +793,31 @@ function homeView() {
   $('openCart').onclick = () => { state.route = 'cart'; render(); };
 }
 
+const COLD_LIQUID_REGEX = /^(iced |frapino |the glace |evian|san pellegrino|volvic|jus |supersmoothie|ciao kombucha)/i;
+
 const PRODUCT_FAMILIES = [
   {
-    id: 'cafes',
+    id: 'chaudes',
     label: 'Boissons chaudes',
     icon: '☕',
     cats: ['CAFE', 'BOISSONS PRE-DOSEES', 'ALIMENTAIRES LIQUIDES'],
     subs: [
       { id: 'all', label: 'Tout' },
-      { id: 'espressos', label: 'Espressos & Cafés', test: p => p.category === 'CAFE' || /cortado|macchiato|flat white|con panna/i.test(p.name) },
-      { id: 'lattes', label: 'Lattes & Chocolats', test: p => /latte|cappuccino|chocolat|chai|frapino|lait chaud/i.test(p.name) },
-      { id: 'thes', label: 'Thés', test: p => p.category === 'BOISSONS PRE-DOSEES' }
+      { id: 'espressos', label: 'Espressos & Cafés', test: p => p.category === 'CAFE' || /cortado|con panna|flat white|espresso macchiato/i.test(p.name) },
+      { id: 'lattes', label: 'Lattes & Chocolats', test: p => /latte|cappuccino|chocolat|chai|lait chaud/i.test(p.name) },
+      { id: 'thes', label: 'Thés & Infusions', test: p => p.category === 'BOISSONS PRE-DOSEES' }
     ]
   },
   {
-    id: 'fraiches',
-    label: 'Boissons fraîches',
+    id: 'froides',
+    label: 'Boissons froides',
     icon: '🥤',
     cats: ['BOISSONS - SODAS', 'BOISSONS - POSITIONNANTES'],
     subs: [
       { id: 'all', label: 'Tout' },
-      { id: 'eaux', label: 'Eaux', test: p => /evian|pellegrino|volvic/i.test(p.name) },
-      { id: 'jus', label: 'Jus & Smoothies', test: p => /jus|smoothie|kombucha/i.test(p.name) },
+      { id: 'iced', label: 'Iced Lattes & Frapinos', test: p => /^(iced |frapino |the glace )/i.test(p.name) },
+      { id: 'eaux', label: 'Eaux', test: p => /^(evian|san pellegrino|volvic)/i.test(p.name) },
+      { id: 'jus', label: 'Jus, Smoothies & Kombucha', test: p => /^(jus |supersmoothie|ciao kombucha)/i.test(p.name) },
       { id: 'sodas', label: 'Sodas & Thés glacés', test: p => p.category === 'BOISSONS - SODAS' || p.category === 'BOISSONS - POSITIONNANTES' }
     ]
   },
@@ -803,8 +859,8 @@ const PRODUCT_FAMILIES = [
 ];
 
 function getProductFamilyId(p) {
-  if (p.category === 'ALIMENTAIRES LIQUIDES' && /evian|pellegrino|volvic|jus|smoothie|kombucha/i.test(p.name)) {
-    return 'fraiches';
+  if (p.category === 'ALIMENTAIRES LIQUIDES' && COLD_LIQUID_REGEX.test(p.name.trim())) {
+    return 'froides';
   }
   const found = PRODUCT_FAMILIES.find(f => f.cats.includes(p.category));
   return found ? found.id : 'snacking';
