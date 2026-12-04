@@ -840,39 +840,7 @@ function getProductFamilyId(p) {
   return found ? found.id : 'snacking';
 }
 
-function buildDisplayTiles(products) {
-  const tiles = [];
-  const groups = new Map();
 
-  products.forEach(p => {
-    const match = p.name.match(/^(.*?)\s*\((S|STD)\)$/i);
-    if (match) {
-      const baseName = match[1].trim();
-      const size = match[2].toUpperCase();
-      const key = `${p.category}::${baseName.toLowerCase()}`;
-      if (!groups.has(key)) {
-        groups.set(key, { baseName, category: p.category, variants: {} });
-      }
-      groups.get(key).variants[size] = p;
-    } else {
-      tiles.push({ type: 'single', product: p });
-    }
-  });
-
-  groups.forEach(g => {
-    if (g.variants.S && g.variants.STD) {
-      tiles.push({ type: 'dual', baseName: g.baseName, S: g.variants.S, STD: g.variants.STD });
-    } else {
-      tiles.push({ type: 'single', product: g.variants.S || g.variants.STD });
-    }
-  });
-
-  return tiles.sort((a, b) => {
-    const nameA = a.type === 'dual' ? a.baseName : a.product.name;
-    const nameB = b.type === 'dual' ? b.baseName : b.product.name;
-    return nameA.localeCompare(nameB, 'fr', { sensitivity: 'base' });
-  });
-}
 
 function renderSizeControl(prod, label) {
   const q = state.cart[prod.id] || 0;
@@ -886,6 +854,103 @@ function renderSizeControl(prod, label) {
     `;
   }
   return `<button type="button" class="btn-compact-add" data-plus="${escapeHtml(prod.id)}">+ ${label}</button>`;
+}
+
+function buildDisplayTiles(products) {
+  const tiles = [];
+  const groups = new Map();
+
+  products.forEach(p => {
+    const sizeMatch = p.name.match(/^(.*?)\s*\((S|STD)\)$/i);
+    if (sizeMatch) {
+      const baseName = sizeMatch[1].trim();
+      const size = sizeMatch[2].toUpperCase();
+      const key = `${p.category}::${baseName.toLowerCase()}`;
+      if (!groups.has(key)) {
+        groups.set(key, { baseName, category: p.category, variants: {} });
+      }
+      groups.get(key).variants[size] = p;
+      return;
+    }
+
+    const parsedVar = parseVariantProduct(p);
+    if (parsedVar) {
+      tiles.push({
+        type: 'variants',
+        product: p,
+        baseName: parsedVar.baseName,
+        variants: parsedVar.variants
+      });
+      return;
+    }
+
+    tiles.push({ type: 'single', product: p });
+  });
+
+  groups.forEach(g => {
+    if (g.variants.S && g.variants.STD) {
+      tiles.push({ type: 'dual', baseName: g.baseName, S: g.variants.S, STD: g.variants.STD });
+    } else {
+      tiles.push({ type: 'single', product: g.variants.S || g.variants.STD });
+    }
+  });
+
+  return tiles.sort((a, b) => {
+    const nameA = a.type === 'single' ? a.product.name : a.baseName;
+    const nameB = b.type === 'single' ? b.product.name : b.baseName;
+    return nameA.localeCompare(nameB, 'fr', { sensitivity: 'base' });
+  });
+}
+
+function openVariantModal(productId) {
+  const p = state.products.find(x => String(x.id) === String(productId));
+  const parsed = p ? parseVariantProduct(p) : null;
+  if (!p || !parsed) return;
+
+  const existing = $('variantBackdrop');
+  if (existing) existing.remove();
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'variantBackdrop';
+  backdrop.className = 'variant-backdrop';
+  backdrop.innerHTML = `
+    <div class="variant-modal" role="dialog" aria-modal="true">
+      <div class="eyebrow" style="margin-bottom:4px">${escapeHtml(p.category)}</div>
+      <h2 style="margin:0">${escapeHtml(parsed.baseName)}</h2>
+      <p class="muted small" style="margin:4px 0 0">Choisis le type à ajouter au panier :</p>
+
+      <div class="variant-list">
+        ${parsed.variants.map(v => {
+          const key = `${p.id}::${v}`;
+          const count = state.cart[key] || 0;
+          return `
+            <button type="button" class="variant-choice" data-pick-variant="${escapeHtml(v)}">
+              <span>${escapeHtml(v)}</span>
+              <span class="variant-plus">${count > 0 ? `+1 (${count} au panier)` : '+ Ajouter'}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-block" id="closeVariantModal">Fermer</button>
+    </div>
+  `;
+
+  document.body.appendChild(backdrop);
+
+  backdrop.onclick = e => {
+    if (e.target === backdrop) backdrop.remove();
+  };
+  $('closeVariantModal').onclick = () => backdrop.remove();
+
+  backdrop.querySelectorAll('[data-pick-variant]').forEach(btn => {
+    btn.onclick = () => {
+      const key = `${p.id}::${btn.dataset.pickVariant}`;
+      state.cart[key] = Math.min(99, (state.cart[key] || 0) + 1);
+      backdrop.remove();
+      catalogView();
+    };
+  });
 }
 
 function catalogView() {
@@ -947,6 +1012,27 @@ function catalogView() {
                 </article>
               `;
             }
+
+            if (tile.type === 'variants') {
+              const p = tile.product;
+              const picked = tile.variants
+                .map(v => ({ name: v, qty: state.cart[`${p.id}::${v}`] || 0 }))
+                .filter(x => x.qty > 0);
+
+              return `
+                <article class="compact-tile ${picked.length ? 'in-cart' : ''}">
+                  <div style="min-width:0">
+                    <div class="compact-name">${escapeHtml(tile.baseName)}</div>
+                    ${picked.length
+                      ? `<div class="variant-hint has-items">${picked.map(x => `${x.qty}× ${escapeHtml(x.name)}`).join(' · ')}</div>`
+                      : `<div class="variant-hint">${tile.variants.length} types disponibles</div>`
+                    }
+                  </div>
+                  <button type="button" class="btn-compact-add" data-open-variants="${escapeHtml(p.id)}">+ Ajouter</button>
+                </article>
+              `;
+            }
+
             const p = tile.product;
             const q = state.cart[p.id] || 0;
             return `
@@ -1024,25 +1110,61 @@ function catalogView() {
     i.setSelectionRange(i.value.length, i.value.length);
   };
 
+  document.querySelectorAll('[data-open-variants]').forEach(b => {
+    b.onclick = () => openVariantModal(b.dataset.openVariants);
+  });
+
   document.querySelectorAll('[data-plus]').forEach(b => b.onclick = () => changeQty(b.dataset.plus, 1));
   document.querySelectorAll('[data-minus]').forEach(b => b.onclick = () => changeQty(b.dataset.minus, -1));
   if ($('confirmOrder')) $('confirmOrder').onclick = () => confirmOrder();
   if ($('viewCart')) $('viewCart').onclick = () => { state.route = 'cart'; render(); };
 }
 
-function changeQty(id, delta) {
-  const next = (state.cart[id] || 0) + delta;
-  if (next <= 0) delete state.cart[id];
-  else if (next <= 99) state.cart[id] = next;
-  if (state.route === 'catalog') catalogView();
-  else cartView();
+function parseVariantProduct(p) {
+  const match = String(p.name || '').match(/^(.*?)\s*\(([^()]+)\)$/);
+  if (!match) return null;
+  const baseName = match[1].trim();
+  const inside = match[2].trim();
+  if (!inside.includes(',')) return null;
+  const variants = inside.split(',').map(v => v.trim()).filter(Boolean);
+  return variants.length > 1 ? { baseName, variants } : null;
 }
 
 function cartItems() {
   return Object.entries(state.cart)
-    .map(([id, quantity]) => ({ product: state.products.find(p => p.id === id), id, quantity }))
-    .filter(x => x.product);
+    .filter(([, q]) => q > 0)
+    .map(([cartKey, quantity]) => {
+      const sepIdx = cartKey.indexOf('::');
+      const prodId = sepIdx !== -1 ? cartKey.slice(0, sepIdx) : cartKey;
+      const variant = sepIdx !== -1 ? cartKey.slice(sepIdx + 2) : '';
+      const base = state.products.find(p => String(p.id) === String(prodId));
+      if (!base) return null;
+
+      const parsed = variant ? parseVariantProduct(base) : null;
+      const displayName = variant
+        ? `${parsed ? parsed.baseName : base.name} — ${variant}`
+        : base.name;
+
+      return {
+        id: cartKey,
+        productId: base.id,
+        product: { ...base, name: displayName },
+        quantity
+      };
+    })
+    .filter(Boolean);
 }
+
+function changeQty(cartKey, delta) {
+  const next = (state.cart[cartKey] || 0) + delta;
+  if (next <= 0) {
+    delete state.cart[cartKey];
+  } else {
+    state.cart[cartKey] = Math.min(99, next);
+  }
+  render();
+}
+
 
 function cartView() {
   const items = cartItems();
