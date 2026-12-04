@@ -937,3 +937,90 @@ p {
   gap: 6px;
   flex-shrink: 0;
 }
+
+/* ==========================================================================
+   MODALE DÉCLINAISONS (PRODUITS À PLUSIEURS TYPES : MUFFINS, FOCACCIAS...)
+   ========================================================================== */
+.variant-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.variant-hint.has-items {
+  color: var(--green-dark);
+}
+
+[data-theme="dark"] .variant-hint.has-items {
+  color: #8ee0ad;
+}
+
+.variant-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 20, 14, 0.58);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 999;
+}
+
+.variant-modal {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+  animation: modalPop 0.14s ease-out;
+}
+
+@keyframes modalPop {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.variant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.variant-choice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: left;
+  transition: transform 0.1s, border-color 0.15s, background 0.15s;
+}
+
+.variant-choice:active {
+  transform: scale(0.98);
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.variant-choice .variant-plus {
+  padding: 5px 11px;
+  border-radius: 9px;
+  background: var(--green);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
