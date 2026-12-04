@@ -882,51 +882,6 @@ function renderSizeControl(prod, label) {
   return `<button type="button" class="btn-compact-add" data-plus="${escapeHtml(prod.id)}">+ ${label}</button>`;
 }
 
-function buildDisplayTiles(products) {
-  const tiles = [];
-  const groups = new Map();
-
-  products.forEach(p => {
-    const sizeMatch = p.name.match(/^(.*?)\s*\((S|STD)\)$/i);
-    if (sizeMatch) {
-      const baseName = sizeMatch[1].trim();
-      const size = sizeMatch[2].toUpperCase();
-      const key = `${p.category}::${baseName.toLowerCase()}`;
-      if (!groups.has(key)) {
-        groups.set(key, { baseName, category: p.category, variants: {} });
-      }
-      groups.get(key).variants[size] = p;
-      return;
-    }
-
-    const parsedVar = parseVariantProduct(p);
-    if (parsedVar) {
-      tiles.push({
-        type: 'variants',
-        product: p,
-        baseName: parsedVar.baseName,
-        variants: parsedVar.variants
-      });
-      return;
-    }
-
-    tiles.push({ type: 'single', product: p });
-  });
-
-  groups.forEach(g => {
-    if (g.variants.S && g.variants.STD) {
-      tiles.push({ type: 'dual', baseName: g.baseName, S: g.variants.S, STD: g.variants.STD });
-    } else {
-      tiles.push({ type: 'single', product: g.variants.S || g.variants.STD });
-    }
-  });
-
-  return tiles.sort((a, b) => {
-    const nameA = a.type === 'single' ? a.product.name : a.baseName;
-    const nameB = b.type === 'single' ? b.product.name : b.baseName;
-    return nameA.localeCompare(nameB, 'fr', { sensitivity: 'base' });
-  });
-}
 
 function openVariantModal(productId) {
   const p = state.products.find(x => String(x.id) === String(productId));
@@ -979,6 +934,232 @@ function openVariantModal(productId) {
   });
 }
 
+const VARIANT_SIZE_GROUPS = [
+  {
+    id: 'frapino',
+    title: 'FRAPINO',
+    category: 'ALIMENTAIRES LIQUIDES',
+    match: name => {
+      const m = name.match(/^FRAPINO\s+(.+?)\s*\((S|STD)\)$/i);
+      return m ? { flavor: m[1].trim().toUpperCase(), size: m[2].toUpperCase() } : null;
+    }
+  },
+  {
+    id: 'iced-matcha',
+    title: 'ICED MATCHA',
+    category: 'ALIMENTAIRES LIQUIDES',
+    match: name => {
+      const m = name.match(/^ICED\s+(?:(.+?)\s+)?MATCHA(?:\s+LATTE)?\s*\((S|STD)\)$/i);
+      return m ? { flavor: (m[1] || 'CLASSIQUE').trim().toUpperCase(), size: m[2].toUpperCase() } : null;
+    }
+  },
+  {
+    id: 'iced-latte',
+    title: 'ICED LATTE',
+    category: 'ALIMENTAIRES LIQUIDES',
+    match: name => {
+      const m = name.match(/^ICED\s+(?:(?!MOCHA\b|MATCHA\b)(.+?)\s+)?LATTE\s*\((S|STD)\)$/i);
+      return m ? { flavor: (m[1] || 'CLASSIQUE').trim().toUpperCase(), size: m[2].toUpperCase() } : null;
+    }
+  },
+  {
+    id: 'the-glace',
+    title: 'THE GLACE',
+    category: 'ALIMENTAIRES LIQUIDES',
+    match: name => {
+      const m = name.match(/^THE GLACE\s+(.+?)\s*\((S|STD)\)$/i);
+      return m ? { flavor: m[1].trim().toUpperCase(), size: m[2].toUpperCase() } : null;
+    }
+  },
+  {
+    id: 'matcha-latte',
+    title: 'MATCHA LATTE',
+    category: 'ALIMENTAIRES LIQUIDES',
+    match: name => {
+      const m = name.match(/^MATCHA LATTE(?:\s+(.+?))?\s*\((S|STD)\)$/i);
+      return m ? { flavor: (m[1] || 'CLASSIQUE').trim().toUpperCase(), size: m[2].toUpperCase() } : null;
+    }
+  },
+  {
+    id: 'chai-latte',
+    title: 'CHAI LATTE',
+    category: 'ALIMENTAIRES LIQUIDES',
+    match: name => {
+      const m = name.match(/^(?:(.+?)\s+)?CHAI LATTE\s*\((S|STD)\)$/i);
+      return m ? { flavor: (m[1] || 'CLASSIQUE').trim().toUpperCase(), size: m[2].toUpperCase() } : null;
+    }
+  },
+  {
+    id: 'chocolat-chaud',
+    title: 'CHOCOLAT CHAUD',
+    category: 'ALIMENTAIRES LIQUIDES',
+    match: name => {
+      const m = name.match(/^(?:(.+?)\s+)?CHOCOLAT CHAUD\s*\((S|STD)\)$/i);
+      return m ? { flavor: (m[1] || 'CLASSIQUE').trim().toUpperCase(), size: m[2].toUpperCase() } : null;
+    }
+  },
+  {
+    id: 'latte',
+    title: 'LATTE',
+    category: 'ALIMENTAIRES LIQUIDES',
+    match: name => {
+      const m = name.match(/^(?:(?!MOCHA\b|MATCHA\b|CHAI\b)(.+?)\s+)?LATTE\s*\((S|STD)\)$/i);
+      if (!m) return null;
+      const raw = (m[1] || 'CLASSIQUE').trim().toUpperCase();
+      return { flavor: raw === 'CAFE' ? 'CLASSIQUE' : raw, size: m[2].toUpperCase() };
+    }
+  }
+];
+
+function buildDisplayTiles(products) {
+  const tiles = [];
+  const dualGroups = new Map();
+  const familyMaps = new Map();
+
+  products.forEach(p => {
+    // 1. Regroupement des gammes multi-goûts + tailles (S / STD)
+    for (const def of VARIANT_SIZE_GROUPS) {
+      const hit = def.match(p.name);
+      if (hit) {
+        if (!familyMaps.has(def.id)) {
+          familyMaps.set(def.id, { def, flavors: new Map() });
+        }
+        const fMap = familyMaps.get(def.id).flavors;
+        if (!fMap.has(hit.flavor)) {
+          fMap.set(hit.flavor, { flavor: hit.flavor, variants: {} });
+        }
+        fMap.get(hit.flavor).variants[hit.size] = p;
+        return;
+      }
+    }
+
+    // 2. Regroupement des paires (S) / (STD) simples
+    const sizeMatch = p.name.match(/^(.*?)\s*\((S|STD)\)$/i);
+    if (sizeMatch) {
+      const baseName = sizeMatch[1].trim();
+      const size = sizeMatch[2].toUpperCase();
+      const key = `${p.category}::${baseName.toLowerCase()}`;
+      if (!dualGroups.has(key)) {
+        dualGroups.set(key, { baseName, category: p.category, variants: {} });
+      }
+      dualGroups.get(key).variants[size] = p;
+      return;
+    }
+
+    // 3. Produits à déclinaisons entre parenthèses (ex: MUFFIN (CHOCOLAT, ...))
+    const parsedVar = parseVariantProduct(p);
+    if (parsedVar) {
+      tiles.push({
+        type: 'variants',
+        product: p,
+        baseName: parsedVar.baseName,
+        variants: parsedVar.variants
+      });
+      return;
+    }
+
+    tiles.push({ type: 'single', product: p });
+  });
+
+  familyMaps.forEach(({ def, flavors }) => {
+    const sortedFlavors = Array.from(flavors.values()).sort((a, b) => {
+      if (a.flavor === 'CLASSIQUE') return -1;
+      if (b.flavor === 'CLASSIQUE') return 1;
+      return a.flavor.localeCompare(b.flavor, 'fr', { sensitivity: 'base' });
+    });
+    tiles.push({
+      type: 'group',
+      groupId: def.id,
+      baseName: def.title,
+      category: def.category,
+      flavors: sortedFlavors
+    });
+  });
+
+  dualGroups.forEach(g => {
+    if (g.variants.S && g.variants.STD) {
+      tiles.push({ type: 'dual', baseName: g.baseName, S: g.variants.S, STD: g.variants.STD });
+    } else {
+      tiles.push({ type: 'single', product: g.variants.S || g.variants.STD });
+    }
+  });
+
+  return tiles.sort((a, b) => {
+    const nameA = a.type === 'single' ? a.product.name : a.baseName;
+    const nameB = b.type === 'single' ? b.product.name : b.baseName;
+    return nameA.localeCompare(nameB, 'fr', { sensitivity: 'base' });
+  });
+}
+
+function openGroupModal(groupTile, initialSize = 'STD') {
+  const hasS = groupTile.flavors.some(f => f.variants.S);
+  const hasSTD = groupTile.flavors.some(f => f.variants.STD);
+  let selectedSize = (initialSize === 'S' && hasS) || !hasSTD ? 'S' : 'STD';
+
+  const existing = $('variantBackdrop');
+  if (existing) existing.remove();
+
+  const backdrop = document.createElement('div');
+  backdrop.id = 'variantBackdrop';
+  backdrop.className = 'variant-backdrop';
+
+  const renderModal = () => {
+    const availableFlavors = groupTile.flavors.filter(f => f.variants[selectedSize]);
+
+    backdrop.innerHTML = `
+      <div class="variant-modal" role="dialog" aria-modal="true">
+        <div class="eyebrow" style="margin-bottom:4px">${escapeHtml(groupTile.category)}</div>
+        <h2 style="margin:0">${escapeHtml(groupTile.baseName)} — Taille ${selectedSize}</h2>
+
+        <div class="modal-size-tabs">
+          <button type="button" class="modal-size-tab ${selectedSize === 'S' ? 'active' : ''}" data-modal-size="S" ${hasS ? '' : 'disabled'}>Taille S</button>
+          <button type="button" class="modal-size-tab ${selectedSize === 'STD' ? 'active' : ''}" data-modal-size="STD" ${hasSTD ? '' : 'disabled'}>Taille STD</button>
+        </div>
+
+        <div class="variant-list" style="max-height:52vh;overflow-y:auto">
+          ${availableFlavors.map(f => {
+            const prod = f.variants[selectedSize];
+            const count = state.cart[prod.id] || 0;
+            return `
+              <button type="button" class="variant-choice" data-pick-prod="${escapeHtml(prod.id)}">
+                <span>${escapeHtml(f.flavor)}</span>
+                <span class="variant-plus">${count > 0 ? `+1 (${count} au panier)` : `+ ${selectedSize}`}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <button type="button" class="btn btn-secondary btn-block" id="closeVariantModal">Fermer</button>
+      </div>
+    `;
+
+    backdrop.querySelectorAll('[data-modal-size]').forEach(btn => {
+      btn.onclick = () => {
+        selectedSize = btn.dataset.modalSize;
+        renderModal();
+      };
+    });
+
+    backdrop.querySelectorAll('[data-pick-prod]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.pickProd;
+        state.cart[id] = Math.min(99, (state.cart[id] || 0) + 1);
+        backdrop.remove();
+        catalogView();
+      };
+    });
+
+    $('closeVariantModal').onclick = () => backdrop.remove();
+  };
+
+  backdrop.onclick = e => {
+    if (e.target === backdrop) backdrop.remove();
+  };
+
+  document.body.appendChild(backdrop);
+  renderModal();
+}
+
 function catalogView() {
   const activeFamObj = PRODUCT_FAMILIES.find(f => f.id === state.category) || PRODUCT_FAMILIES[0];
   const activeSubId = activeFamObj.subs.some(s => s.id === state.subFilter) ? state.subFilter : 'all';
@@ -1026,6 +1207,48 @@ function catalogView() {
 
         <div class="compact-grid">
           ${displayTiles.length ? displayTiles.map(tile => {
+            if (tile.type === 'group') {
+              const picked = [];
+              let hasS = false;
+              let hasSTD = false;
+
+              tile.flavors.forEach(f => {
+                if (f.variants.S) hasS = true;
+                if (f.variants.STD) hasSTD = true;
+                ['S', 'STD'].forEach(sz => {
+                  const prod = f.variants[sz];
+                  const q = prod ? (state.cart[prod.id] || 0) : 0;
+                  if (q > 0) picked.push(`${q}× ${f.flavor} (${sz})`);
+                });
+              });
+
+              const sizeLabel = hasS && hasSTD ? 'S / STD' : (hasS ? 'S' : 'STD');
+
+              return `
+                <article class="compact-tile dual-tile ${picked.length ? 'in-cart' : ''}">
+                  <div>
+                    <div class="compact-name">${escapeHtml(tile.baseName)}</div>
+                    ${picked.length
+                      ? `<div class="variant-hint has-items">${picked.map(escapeHtml).join(' · ')}</div>`
+                      : `<div class="variant-hint">${tile.flavors.length} goûts · ${sizeLabel}</div>`
+                    }
+                  </div>
+                  <div class="size-row">
+                    ${hasS ? `
+                      <div class="size-slot">
+                        <button type="button" class="btn-compact-add" data-open-group="${escapeHtml(tile.groupId)}" data-size="S">+ S</button>
+                      </div>
+                    ` : ''}
+                    ${hasSTD ? `
+                      <div class="size-slot">
+                        <button type="button" class="btn-compact-add" data-open-group="${escapeHtml(tile.groupId)}" data-size="STD">+ STD</button>
+                      </div>
+                    ` : ''}
+                  </div>
+                </article>
+              `;
+            }
+
             if (tile.type === 'dual') {
               const inCart = (state.cart[tile.S.id] || 0) + (state.cart[tile.STD.id] || 0) > 0;
               return `
@@ -1135,6 +1358,13 @@ function catalogView() {
     i.focus();
     i.setSelectionRange(i.value.length, i.value.length);
   };
+
+  document.querySelectorAll('[data-open-group]').forEach(b => {
+    b.onclick = () => {
+      const tile = displayTiles.find(t => t.type === 'group' && t.groupId === b.dataset.openGroup);
+      if (tile) openGroupModal(tile, b.dataset.size);
+    };
+  });
 
   document.querySelectorAll('[data-open-variants]').forEach(b => {
     b.onclick = () => openVariantModal(b.dataset.openVariants);
