@@ -1524,3 +1524,27 @@ body::before {
     transition: none;
   }
 }
+
+/* Icônes SVG modernes (navigation basse, thème, déconnexion) */
+.nav-item span:first-child {
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+
+.nav-item svg {
+  width: 23px;
+  height: 23px;
+  transition: transform .15s, filter .15s;
+}
+
+.nav-item.active svg {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 4px 8px rgba(25, 135, 84, .45));
+}
+
+.icon-button svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}

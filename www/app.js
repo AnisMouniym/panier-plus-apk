@@ -735,13 +735,14 @@ async function loadProducts() {
 }
 
 function nav() {
+  const icon = paths => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
   const items = [
-    ['home', '⌂', 'Accueil'],
-    ['catalog', '▦', 'Catalogue'],
-    ['history', '◷', 'Historique'],
-    ['profile', '♙', 'Profil']
+    ['home', icon('<path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>'), 'Accueil'],
+    ['catalog', icon('<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>'), 'Catalogue'],
+    ['history', icon('<path d="M3 12a9 9 0 1 0 2.6-6.3L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/>'), 'Historique'],
+    ['profile', icon('<circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/>'), 'Profil']
   ];
-  if (state.user.role === 'ADMIN') items.push(['admin', '⚙', 'Admin']);
+  if (state.user.role === 'ADMIN') items.push(['admin', icon('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>'), 'Admin']);
 
   $('bottomNav').innerHTML = items
     .map(x => `<button class="nav-item ${state.route === x[0] ? 'active' : ''}" data-route="${x[0]}"><span>${x[1]}</span><span>${x[2]}</span></button>`)
