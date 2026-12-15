@@ -690,6 +690,15 @@ function renderLogin() {
   if ($('headerLogoutBtn')) $('headerLogoutBtn').classList.add('hidden');
   $('view').innerHTML = $('loginTemplate').innerHTML;
 
+  const firstVisitBanner = $('firstVisitBanner');
+  if (firstVisitBanner && !localStorage.getItem('pp_first_visit_banner_seen')) {
+    firstVisitBanner.classList.remove('hidden');
+    $('firstVisitBannerClose').onclick = () => {
+      localStorage.setItem('pp_first_visit_banner_seen', '1');
+      firstVisitBanner.classList.add('hidden');
+    };
+  }
+
   $('loginForm').onsubmit = async ev => {
     ev.preventDefault();
     const btn = ev.submitter;
@@ -708,6 +717,7 @@ function renderLogin() {
       state.user = r.employee;
       state.route = 'home';
       sessionStorage.setItem('pp_token', state.token);
+      localStorage.setItem('pp_first_visit_banner_seen', '1');
       await loadProducts();
       render();
     } catch (e) {
