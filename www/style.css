@@ -1548,3 +1548,34 @@ body::before {
   height: 20px;
   display: block;
 }
+
+/* Logo P+ et nom Panier+ (ébauche) */
+.brand {
+  letter-spacing: -.02em;
+  font-size: 19px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: -.03em;
+}
+
+.brand-plus {
+  color: var(--green);
+  font-weight: 900;
+}
+
+.login-logo .brand {
+  font-size: 30px;
+}
+
+.login-logo .brand-mark {
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  font-size: 23px;
+}

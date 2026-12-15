@@ -176,7 +176,7 @@ function initLocalDB() {
     const defaultEmployees = [
       {
         IDEmploye: 'ADMIN01',
-        Nom: 'PANIER+',
+        Nom: 'Panier+',
         Prenom: 'Administrateur',
         PIN: '123456',
         Role: 'ADMIN',
@@ -1547,7 +1547,7 @@ async function adminView() {
   $('view').innerHTML = `
     <div class="eyebrow">Espace sécurisé</div>
     <h1>Administration</h1>
-    <p class="muted">Pilotage des déclarations et gestion de PANIER+.</p>
+    <p class="muted">Pilotage des déclarations et gestion de Panier+.</p>
     <div class="admin-tabs">${[['dashboard', 'Vue d’ensemble'], ['employees', 'Salariés'], ['products', 'Produits'], ['declarations', 'Déclarations']].map(x => `<button class="chip ${state.adminTab === x[0] ? 'active' : ''}" data-admin="${x[0]}">${x[1]}</button>`).join('')}</div>
     <div id="adminContent"><div class="loading"><div class="spinner"></div></div></div>
   `;
