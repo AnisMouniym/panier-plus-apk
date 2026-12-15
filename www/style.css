@@ -1271,6 +1271,19 @@ body::before {
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+  display: grid;
+  place-items: center;
+}
+
+.pin-action svg {
+  width: 27px;
+  height: 27px;
+}
+
+.pin-action:active {
+  background: rgba(192, 57, 43, .14);
+  color: #c0392b;
+  box-shadow: none;
 }
 
 .pin-dot {
