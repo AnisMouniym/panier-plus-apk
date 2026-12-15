@@ -1579,3 +1579,7 @@ body::before {
   border-radius: 18px;
   font-size: 23px;
 }
+
+.login-logo .muted {
+  margin-top: 12px;
+}
