@@ -78,7 +78,7 @@ Important : Dès la première ouverture, connectez-vous avec **123456**, rendez-
 
 _3. Tester l'interface sur navigateur_
 
-Il est possible de visualiser et tester l'interface directement depuis un navigateur via [GitHub Pages (/www/)](https://anismouniym.github.io/panier-plus-apk/www/), en activant l'émulation tablette dans les outils de développement (`F12` puis `Ctrl + Shift + M`).
+Il est possible de visualiser et tester l'interface directement depuis un navigateur via [GitHub Pages](https://anismouniym.github.io/panier-plus-apk/), en activant l'émulation tablette dans les outils de développement (`F12` puis `Ctrl + Shift + M`).
 
 ## 🛡️ Bonnes pratiques d'exploitation
 
