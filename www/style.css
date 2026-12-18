@@ -1596,3 +1596,78 @@ body::before {
 .login-logo .muted {
   margin-top: 12px;
 }
+
+/* Onglets Administration : contrôle segmenté pleine largeur */
+.admin-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 5px;
+  margin: 18px 0;
+  overflow: visible;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  box-shadow: 0 12px 30px rgba(18, 61, 45, .12), inset 0 1px 0 var(--glass-highlight);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+
+.admin-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 12px 8px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  opacity: .72;
+  white-space: nowrap;
+  transition: background .18s, color .18s, opacity .18s, box-shadow .18s, transform .1s;
+}
+
+.admin-tab svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.admin-tab:hover {
+  background: rgba(25, 135, 84, .10);
+  opacity: 1;
+}
+
+.admin-tab:active {
+  transform: scale(.97);
+}
+
+.admin-tab.active {
+  background: linear-gradient(135deg, #1e9e62, #147a48);
+  color: #fff;
+  opacity: 1;
+  box-shadow: 0 8px 20px rgba(25, 135, 84, .38), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+
+@media (max-width: 640px) {
+  .admin-tab {
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 2px;
+    font-size: 12px;
+  }
+  .admin-tab svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-tab {
+    transition: none;
+  }
+}
