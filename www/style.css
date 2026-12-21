@@ -1802,3 +1802,20 @@ label.f { display: block; font-size: 13px; font-weight: 700; color: var(--text);
   .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .admin-prod-form { grid-template-columns: 1fr 1fr; }
 }
+
+/* Correctifs débordement mobile (catalogue, en-tête, onglets admin) */
+html, body { overflow-x: clip; }
+.view { overflow-x: clip; }
+.kiosk-layout > * { min-width: 0; }
+.compact-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(235px, 100%), 1fr));
+}
+.topbar { width: calc(100% - 28px); box-sizing: border-box; }
+.admin-tab span { min-width: 0; }
+@media (max-width: 640px) {
+  .admin-tab { font-size: 11px; padding: 9px 1px; letter-spacing: -.02em; }
+  .admin-tab span { white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  .topbar { width: calc(100% - 20px); }
+}
