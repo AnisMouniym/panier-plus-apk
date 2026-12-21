@@ -1671,3 +1671,56 @@ body::before {
     transition: none;
   }
 }
+
+/* Lot 1 finitions */
+.topbar {
+  background: var(--glass-strong);
+}
+.user-badge {
+  background: rgba(25, 135, 84, .12);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+.grid { width: 100%; }
+.empty-state {
+  text-align: center;
+  padding: 34px 20px;
+}
+.empty-state h3 { margin-bottom: 6px; }
+.empty-state .btn { margin-top: 16px; }
+.empty-ico {
+  width: 72px; height: 72px; margin: 0 auto 14px; border-radius: 22px;
+  display: grid; place-items: center;
+  background: rgba(25, 135, 84, .12); color: #147a48;
+}
+.empty-ico svg { width: 34px; height: 34px; }
+.chip {
+  color: var(--text);
+  background: var(--glass-strong);
+  border-color: rgba(23, 53, 42, .16);
+  font-weight: 650;
+  cursor: pointer;
+}
+.chip.active { color: #fff; }
+.chip-danger {
+  color: #b03a2e;
+  border-color: rgba(176, 58, 46, .35);
+  background: rgba(176, 58, 46, .06);
+}
+.status-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: #22a866; box-shadow: 0 0 0 3px rgba(34, 168, 102, .2);
+  margin-right: 6px; vertical-align: 1px;
+}
+.status-dot.off { background: #b6c4bb; box-shadow: none; }
+.help { font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
+.btn[disabled] {
+  background: #c9d8ce; color: #7b8f85; box-shadow: none; cursor: not-allowed;
+}
+.login-card { text-align: center; }
+.login-card h2 { font-size: 24px; }
+.pin-dot {
+  width: 20px; height: 20px;
+  border: 2.5px solid rgba(25, 135, 84, .6);
+}

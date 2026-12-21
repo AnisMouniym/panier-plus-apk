@@ -789,19 +789,20 @@ function homeView() {
   $('view').innerHTML = `
     <section class="hero">
       <div class="eyebrow" style="color:#b9e8ca">Bienvenue</div>
-      <h1>Bonjour ${escapeHtml(state.user.name.split(' ')[0])} 👋</h1>
+      <h1>Bonjour ${escapeHtml(state.user.name.split(' ')[0])}</h1>
       <p>Enregistre ton panier repas en quelques secondes.</p>
       <button class="btn btn-light" id="startOrder">Commencer une déclaration →</button>
     </section>
     <div class="row-between"><div><h2>Ton espace</h2></div></div>
     <div class="grid">
-      <div class="card"><div class="stat">${count}</div><div class="stat-label">Article(s) dans le panier</div></div>
-      <div class="card"><div class="stat">${state.products.length}</div><div class="stat-label">Produits disponibles</div></div>
+      <div class="card"><div class="stat">${count}</div><div class="stat-label">${count > 1 ? 'articles' : 'article'} dans ton panier</div></div>
+      <div class="card"><div class="stat">${state.products.length}</div><div class="stat-label">produits disponibles</div></div>
     </div>
-    <section class="card"><div class="row-between"><h2>Ton panier</h2><button class="btn btn-secondary" id="openCart">Voir →</button></div></section>
+    ${count ? `<section class="card"><div class="row-between"><h2>Ton panier</h2><button class="btn btn-secondary" id="openCart">Voir mon panier</button></div></section>` : `<section class="card empty-state"><div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div><h3>Ton panier est vide</h3><p class="muted">Parcours le catalogue et ajoute tes produits du jour.</p><button class="btn btn-primary" id="openCatalog">Voir le catalogue</button></section>`}
   `;
   $('startOrder').onclick = () => { state.route = 'catalog'; render(); };
-  $('openCart').onclick = () => { state.route = 'cart'; render(); };
+  if ($('openCart')) $('openCart').onclick = () => { state.route = 'cart'; render(); };
+  if ($('openCatalog')) $('openCatalog').onclick = () => { state.route = 'catalog'; render(); };
 }
 
 const COLD_LIQUID_REGEX = /^(iced |frapino |the glace |evian|san pellegrino|volvic|jus |supersmoothie|ciao kombucha)/i;
@@ -1316,7 +1317,7 @@ function catalogView() {
       <aside class="card kiosk-cart-sticky">
         <div class="row-between" style="margin-bottom:10px">
           <h2 style="margin:0">Mon panier</h2>
-          <span class="badge">${totalCart} article(s)</span>
+          <span class="badge">${totalCart} article${totalCart > 1 ? 's' : ''}</span>
         </div>
 
         ${items.length ? items.map(x => `
@@ -1493,8 +1494,9 @@ async function historyView() {
         <section class="card">
           <div class="row-between"><strong>${moneyDate(d.date)}</strong><span class="badge">Validée</span></div>
           <ul>${d.items.map(i => `<li>${escapeHtml(i.name)} × ${i.quantity}</li>`).join('')}</ul>
-        </section>`).join('') : '<div class="card empty">Aucune déclaration pour le moment.</div>'}
+        </section>`).join('') : `<section class="card empty-state"><div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></div><h3>Aucune déclaration pour le moment</h3><p class="muted">Tes paniers confirmés apparaîtront ici.</p><button class="btn btn-primary" id="emptyCatalog">Déclarer un panier</button></section>`}
     `;
+    if ($('emptyCatalog')) $('emptyCatalog').onclick = () => { state.route = 'catalog'; render(); };
   } catch (e) {
     toast(e.message);
   }
@@ -1514,17 +1516,22 @@ function profileView() {
       <h2>Modifier mon PIN</h2>
       <div class="field"><label>Ancien PIN</label><input id="oldPin" type="password" inputmode="numeric" maxlength="6"></div>
       <div class="field"><label>Nouveau PIN (6 chiffres)</label><input id="newPin" type="password" inputmode="numeric" maxlength="6"></div>
-      <button class="btn btn-primary btn-block" id="changePin">Mettre à jour</button>
+      <p class="help">6 chiffres. Ton nouveau PIN servira à te connecter sur la borne.</p>
+      <button class="btn btn-primary btn-block" id="changePin" disabled>Changer le code PIN</button>
     </section>` : ''}
     <button class="btn btn-danger btn-block" id="logout">Se déconnecter</button>
   `;
   if (isAdmin) {
+    const syncPinBtn = () => { $('changePin').disabled = !($('oldPin').value.length && $('newPin').value.length === 6); };
+    $('oldPin').oninput = syncPinBtn;
+    $('newPin').oninput = syncPinBtn;
     $('changePin').onclick = async () => {
       try {
         await call('changeMyPin', state.token, $('oldPin').value, $('newPin').value);
         toast('PIN mis à jour.');
         $('oldPin').value = '';
         $('newPin').value = '';
+        syncPinBtn();
       } catch (e) {
         toast(e.message);
       }
@@ -1563,9 +1570,8 @@ async function adminView() {
           <div class="card"><div class="stat">${s.activeProducts}</div><div class="stat-label">Produits actifs</div></div>
           <div class="card"><div class="stat">${s.today}</div><div class="stat-label">Aujourd’hui</div></div>
         </div>
-        <button class="btn btn-secondary btn-block" id="exportCsv">Exporter les déclarations en Excel</button>
+        <p class="muted small">L’export Excel se fait depuis l’onglet Déclarations.</p>
       `;
-      $('exportCsv').onclick = exportCsv;
     }
 
     if (state.adminTab === 'employees') {
@@ -1574,22 +1580,24 @@ async function adminView() {
         <section class="card">
           <h2>Ajouter un salarié</h2>
           <div class="grid">
-            <div class="field"><input id="newEmpFirst" placeholder="Prénom"></div>
-            <div class="field"><input id="newEmpLast" placeholder="Nom"></div>
+            <div class="field"><label for="newEmpFirst">Prénom</label><input id="newEmpFirst" placeholder="Ex. Marie"></div>
+            <div class="field"><label for="newEmpLast">Nom</label><input id="newEmpLast" placeholder="Ex. Dupont"></div>
           </div>
-          <div class="field"><input id="newEmpPin" placeholder="PIN à 6 chiffres" maxlength="6" inputmode="numeric"></div>
-          <button class="btn btn-primary btn-block" id="addEmployee">Créer le compte</button>
+          <div class="field"><label for="newEmpPin">Code PIN</label><input id="newEmpPin" placeholder="••••••" maxlength="6" inputmode="numeric"><p class="help">6 chiffres, propre à chaque salarié. Il servira à se connecter sur la borne.</p></div>
+          <button class="btn btn-primary btn-block" id="addEmployee" disabled>Créer le compte</button>
         </section>
         <section class="card">
           <h2>Comptes existants</h2>
           <div class="table-wrap">
             <table class="data-table">
               <tr><th>Nom</th><th>Rôle</th><th>Actif</th><th></th></tr>
-              ${a.map(e => `<tr><td>${escapeHtml(e.nomComplet)}</td><td>${e.role === 'ADMIN' ? 'Admin' : 'Salarié'}</td><td>${e.actif ? 'Oui' : 'Non'}</td><td><button class="chip" data-toggle="${escapeHtml(e.id)}" data-active="${!e.actif}">${e.actif ? 'Désactiver' : 'Activer'}</button></td></tr>`).join('')}
+              ${a.map(e => `<tr><td>${escapeHtml(e.nomComplet)}</td><td>${e.role === 'ADMIN' ? 'Admin' : 'Salarié'}</td><td><span class="status-dot ${e.actif ? '' : 'off'}"></span>${e.actif ? 'Actif' : 'Inactif'}</td><td><button class="chip ${e.actif ? 'chip-danger' : ''}" data-toggle="${escapeHtml(e.id)}" data-active="${!e.actif}">${e.actif ? 'Désactiver' : 'Activer'}</button></td></tr>`).join('')}
             </table>
           </div>
         </section>
       `;
+      const syncEmpBtn = () => { $('addEmployee').disabled = !($('newEmpFirst').value.trim() && $('newEmpLast').value.trim() && $('newEmpPin').value.length === 6); };
+      ['newEmpFirst', 'newEmpLast', 'newEmpPin'].forEach(id => { $(id).oninput = syncEmpBtn; });
       $('addEmployee').onclick = async () => {
         try {
           await call('adminSaveEmployee', state.token, {
@@ -1648,7 +1656,7 @@ async function adminView() {
           </div>
 
           <div class="admin-prod-actions">
-            <button type="button" class="btn btn-primary" id="saveProduct">Enregistrer le produit</button>
+            <button type="button" class="btn btn-primary" id="saveProduct" disabled>Enregistrer le produit</button>
             <button type="button" class="btn btn-secondary hidden" id="cancelEditProd">Annuler</button>
           </div>
         </section>
@@ -1677,13 +1685,13 @@ async function adminView() {
                     <strong style="display:block;font-size:15px">${escapeHtml(p.NomProduit)}</strong>
                     <div class="prod-admin-meta">
                       <span class="cat-pill">${escapeHtml(p.Categorie)}</span>
-                      <span class="small muted">${active ? '● Actif' : '○ Masqué'}</span>
+                      <span class="small muted"><span class="status-dot ${active ? '' : 'off'}"></span>${active ? 'Actif' : 'Masqué'}</span>
                     </div>
                   </div>
                   <div class="prod-row-actions">
                     <button type="button" class="chip" data-editprod="${escapeHtml(p.IDProduit)}">Modifier</button>
-                    <button type="button" class="chip" data-toggleprod="${escapeHtml(p.IDProduit)}" data-active="${!active}">
-                      ${active ? 'Masquer' : 'Activer'}
+                    <button type="button" class="chip ${active ? 'chip-danger' : ''}" data-toggleprod="${escapeHtml(p.IDProduit)}" data-active="${!active}">
+                      ${active ? 'Masquer' : 'Afficher'}
                     </button>
                   </div>
                 </div>
@@ -1699,6 +1707,7 @@ async function adminView() {
           $('prodFormTitle').textContent = 'Modifier le produit';
           $('prodEditBadge').classList.remove('hidden');
           $('cancelEditProd').classList.remove('hidden');
+          syncProdBtn();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
@@ -1713,6 +1722,9 @@ async function adminView() {
         });
       };
 
+      const syncProdBtn = () => { $('saveProduct').disabled = !($('prodName').value.trim() && $('prodCat').value); };
+      $('prodName').oninput = syncProdBtn;
+      $('prodCat').onchange = syncProdBtn;
       renderAdminProdList();
 
       $('adminProdSearch').oninput = e => renderAdminProdList(e.target.value);
@@ -1724,6 +1736,7 @@ async function adminView() {
         $('prodFormTitle').textContent = 'Ajouter un produit';
         $('prodEditBadge').classList.add('hidden');
         $('cancelEditProd').classList.add('hidden');
+        syncProdBtn();
       };
 
       $('saveProduct').onclick = async () => {
@@ -1747,9 +1760,9 @@ async function adminView() {
       $('adminContent').innerHTML = `
         <section class="card">
           <h2>Dernières déclarations</h2>
-          ${a.length ? a.map(d => `<div class="cart-line"><div><strong>${escapeHtml(d.employee)}</strong><div class="small muted">${moneyDate(d.date)}</div><div class="small">${d.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join(' · ')}</div></div></div>`).join('') : '<p class="empty">Aucune déclaration.</p>'}
+          ${a.length ? a.map(d => `<div class="cart-line"><div><strong>${escapeHtml(d.employee)}</strong><div class="small muted">${moneyDate(d.date)}</div><div class="small">${d.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join(' · ')}</div></div></div>`).join('') : `<div class="empty-state"><div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></div><h3>Aucune déclaration pour le moment</h3><p class="muted">Les paniers confirmés par les salariés apparaîtront ici.</p></div>`}
         </section>
-        <button class="btn btn-secondary btn-block" id="exportCsv">Exporter en Excel</button>
+        <button class="btn btn-secondary btn-block" id="exportCsv" ${a.length ? '' : 'disabled'}>Exporter en Excel</button>
         ${a.length ? `
           <div style="height:10px"></div>
           <button class="btn btn-danger btn-block" id="clearHistory">Supprimer tout l’historique</button>
@@ -1762,7 +1775,7 @@ async function adminView() {
         $('clearHistory').onclick = async () => {
           if (!confirmStep) {
             confirmStep = true;
-            $('clearHistory').textContent = '⚠️ Cliquer à nouveau pour confirmer la suppression';
+            $('clearHistory').textContent = 'Cliquer à nouveau pour confirmer la suppression';
             setTimeout(() => {
               if ($('clearHistory')) {
                 confirmStep = false;
