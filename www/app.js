@@ -1802,6 +1802,15 @@ async function adminView() {
           <div id="declList"></div>
         </section>
         <button class="btn btn-secondary btn-block" id="exportCsv" ${a.length ? '' : 'disabled'}>Exporter en Excel</button>
+        <section class="card" style="margin-top:14px">
+          <h2>Envoyer l’export par email</h2>
+          <div class="field">
+            <label for="exportEmail">Adresse email du destinataire</label>
+            <input id="exportEmail" type="email" inputmode="email" autocomplete="email" placeholder="Ex. prenom.nom@entreprise.fr" value="${escapeHtml(localStorage.getItem('pp_export_email') || '')}">
+            <p class="help" id="exportEmailHelp">L’export (avec les filtres en cours) partira en pièce jointe via ton application mail.</p>
+          </div>
+          <button class="btn btn-primary btn-block" id="sendExportEmail" disabled>Envoyer l’export par email</button>
+        </section>
         ${a.length ? `
           <div style="height:10px"></div>
           <button class="btn btn-danger btn-block" id="clearHistory">Supprimer tout l’historique</button>
@@ -1829,20 +1838,64 @@ async function adminView() {
         $('declList').innerHTML = rows.length ? rows.map(d => `<div class="admin-row"><div class="avatar">${escapeHtml(initials(d.employee))}</div><div class="grow"><div class="admin-row-name">${escapeHtml(d.employee)}</div><div class="small muted">${moneyDate(d.date)} · ${d.items.map(i => `${escapeHtml(displayName(i.name))} × ${i.quantity}`).join(' · ')}</div></div><span class="count-pill">${d.items.reduce((sum, i) => sum + i.quantity, 0)} article${d.items.reduce((sum, i) => sum + i.quantity, 0) > 1 ? 's' : ''}</span></div>`).join('')
           : `<div class="empty-state"><div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></div><h3>Aucune déclaration</h3><p class="muted">${a.length ? 'Aucun résultat avec ces filtres.' : 'Les paniers confirmés par les salariés apparaîtront ici.'}</p></div>`;
         $('exportCsv').disabled = !rows.length;
+        if ($('sendExportEmail')) {
+          const v = $('exportEmail').value.trim();
+          $('sendExportEmail').disabled = !(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && rows.length);
+        }
       };
       renderDeclList();
       ['declSearch', 'declEmp', 'declPeriod'].forEach(id => { $(id).oninput = renderDeclList; $(id).onchange = renderDeclList; });
+      const buildCsv = rows => {
+        const lines = [['Salarié', 'Date', 'Produit', 'Quantité']];
+        rows.forEach(d => d.items.forEach(i => lines.push([d.employee, moneyDate(d.date), i.name, i.quantity])));
+        return '\uFEFF' + lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+      };
       $('exportCsv').onclick = () => {
         const rows = declFiltered();
         const hasFilter = $('declSearch').value.trim() || $('declEmp').value || $('declPeriod').value;
         if (!hasFilter) return exportCsv();
-        const lines = [['Salarié', 'Date', 'Produit', 'Quantité']];
-        rows.forEach(d => d.items.forEach(i => lines.push([d.employee, moneyDate(d.date), i.name, i.quantity])));
-        const csv = '\uFEFF' + lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
         const link = document.createElement('a');
-        link.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+        link.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(buildCsv(rows));
         link.download = 'panier-plus-export-filtre.csv';
         link.click();
+      };
+      const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      const syncEmailBtn = () => {
+        const v = $('exportEmail').value.trim();
+        const ok = emailRe.test(v);
+        $('sendExportEmail').disabled = !(ok && declFiltered().length);
+        $('exportEmailHelp').textContent = !v
+          ? 'L’export (avec les filtres en cours) partira en pièce jointe via ton application mail.'
+          : (ok ? 'Adresse valide. L’export partira en pièce jointe via ton application mail.' : 'Cette adresse email ne semble pas valide.');
+        $('exportEmailHelp').style.color = v && !ok ? '#b03a2e' : '';
+      };
+      $('exportEmail').oninput = syncEmailBtn;
+      syncEmailBtn();
+      $('sendExportEmail').onclick = async () => {
+        const email = $('exportEmail').value.trim();
+        if (!emailRe.test(email)) { toast('Adresse email invalide.'); return; }
+        const rows = declFiltered();
+        if (!rows.length) { toast('Aucune déclaration à exporter.'); return; }
+        localStorage.setItem('pp_export_email', email);
+        const csv = buildCsv(rows);
+        const file = new File([csv], 'panier-plus-export.csv', { type: 'text/csv' });
+        const subject = 'Export Panier+ — déclarations';
+        const body = `Bonjour,\n\nVoici l’export des déclarations Panier+ (${rows.length} déclaration${rows.length > 1 ? 's' : ''}), en pièce jointe.\n\n— Panier+`;
+        try {
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: subject, text: `${body}\n\nDestinataire : ${email}` });
+            toast('Export prêt à envoyer à ' + email + '.');
+            return;
+          }
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+        const link = document.createElement('a');
+        link.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+        link.download = 'panier-plus-export.csv';
+        link.click();
+        window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body + '\n\nLe fichier panier-plus-export.csv vient d’être téléchargé : joins-le à ce mail avant l’envoi.')}`;
+        toast('Mail ouvert pour ' + email + ' : joins le fichier téléchargé.');
       };
 
       if ($('clearHistory')) {
