@@ -1653,7 +1653,7 @@ async function adminView() {
     if (state.adminTab === 'products') {
       const a = await call('adminListProducts', state.token);
       const categoryOptions = PRODUCT_FAMILIES.map(f => `
-        <optgroup label="${f.icon} ${escapeHtml(f.label)}">
+        <optgroup label="${escapeHtml(f.label)}">
           ${f.cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
         </optgroup>
       `).join('');
