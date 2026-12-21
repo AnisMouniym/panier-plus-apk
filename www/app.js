@@ -603,6 +603,20 @@ function escapeHtml(s) {
   }[c]));
 }
 
+function displayName(name) {
+  return String(name ?? '').toLowerCase().replace(/(^|[\s\-'/])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase());
+}
+
+function initials(name) {
+  const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'P+';
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+
+function sizeLabel(sz) {
+  return sz === 'S' ? 'Petit' : 'Standard';
+}
+
 function moneyDate(d) {
   try {
     return new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
@@ -756,7 +770,7 @@ function nav() {
     };
   });
 
-  $('userBadge').textContent = state.user.name;
+  $('userBadge').innerHTML = `<span class="avatar">${escapeHtml(initials(state.user.name))}</span><span class="user-badge-name">${escapeHtml(state.user.name)}</span>`;
   $('userBadge').classList.remove('hidden');
 
   if ($('headerLogoutBtn')) {
@@ -794,7 +808,7 @@ function homeView() {
       <button class="btn btn-light" id="startOrder">Commencer une déclaration →</button>
     </section>
     <div class="row-between"><div><h2>Ton espace</h2></div></div>
-    <div class="grid">
+    <div class="grid stats-grid">
       <div class="card"><div class="stat">${count}</div><div class="stat-label">${count > 1 ? 'articles' : 'article'} dans ton panier</div></div>
       <div class="card"><div class="stat">${state.products.length}</div><div class="stat-label">produits disponibles</div></div>
     </div>
@@ -811,7 +825,7 @@ const PRODUCT_FAMILIES = [
   {
     id: 'chaudes',
     label: 'Boissons chaudes',
-    icon: '☕',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/></svg>',
     cats: ['CAFE', 'BOISSONS PRE-DOSEES', 'ALIMENTAIRES LIQUIDES'],
     subs: [
       { id: 'all', label: 'Tout' },
@@ -823,7 +837,7 @@ const PRODUCT_FAMILIES = [
   {
     id: 'froides',
     label: 'Boissons froides',
-    icon: '🥤',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8"/><path d="M5 8h14"/><path d="m12 8 3-6h4"/></svg>',
     cats: ['BOISSONS - SODAS', 'BOISSONS - POSITIONNANTES'],
     subs: [
       { id: 'all', label: 'Tout' },
@@ -836,7 +850,7 @@ const PRODUCT_FAMILIES = [
   {
     id: 'sandwichs',
     label: 'Sandwichs & Salades',
-    icon: '🥪',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2.7 9.3 8-5.3a2 2 0 0 1 2.2 0l8 5.3a1 1 0 0 1-.5 1.8H3.2a1 1 0 0 1-.5-1.8Z"/><path d="M4 15h16"/><path d="M5 19h14a2 2 0 0 0 2-2v-2H3v2a2 2 0 0 0 2 2Z"/></svg>',
     cats: ['SALADES - GRANDES', 'SANDWICHS - PAIN DE FROMENT', 'SANDWICHS - PAINS DIVERS', 'SANDWICHS - PAVE RUSTIQUE'],
     subs: [
       { id: 'all', label: 'Tout' },
@@ -848,7 +862,7 @@ const PRODUCT_FAMILIES = [
   {
     id: 'snacking',
     label: 'Snacking chaud',
-    icon: '🥐',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
     cats: ['BOULANGERIE', 'SNACK CHAUD', 'VIENNOISERIES', 'SNACK CHAUD TRANSF'],
     subs: [
       { id: 'all', label: 'Tout' },
@@ -859,7 +873,7 @@ const PRODUCT_FAMILIES = [
   {
     id: 'desserts',
     label: 'Pâtisseries & Desserts',
-    icon: '🍪',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/><path d="M8.5 8.5v.01"/><path d="M16 15.5v.01"/><path d="M12 12v.01"/><path d="M11 17v.01"/><path d="M7 14v.01"/></svg>',
     cats: ['PATISSERIES - MONO PORTION', 'PATISSERIES - MULTI PORTIONS', 'DESSERT TRANSF'],
     subs: [
       { id: 'all', label: 'Tout' },
@@ -1120,12 +1134,12 @@ function openGroupModal(groupTile, initialSize = 'STD') {
 
     backdrop.innerHTML = `
       <div class="variant-modal" role="dialog" aria-modal="true">
-        <div class="eyebrow" style="margin-bottom:4px">${escapeHtml(groupTile.category)}</div>
-        <h2 style="margin:0">${escapeHtml(groupTile.baseName)} — Taille ${selectedSize}</h2>
+        <div class="eyebrow" style="margin-bottom:4px">${escapeHtml(displayName(groupTile.category))}</div>
+        <h2 style="margin:0">${escapeHtml(displayName(groupTile.baseName))} — ${sizeLabel(selectedSize)}</h2>
 
         <div class="modal-size-tabs">
-          <button type="button" class="modal-size-tab ${selectedSize === 'S' ? 'active' : ''}" data-modal-size="S" ${hasS ? '' : 'disabled'}>Taille S</button>
-          <button type="button" class="modal-size-tab ${selectedSize === 'STD' ? 'active' : ''}" data-modal-size="STD" ${hasSTD ? '' : 'disabled'}>Taille STD</button>
+          <button type="button" class="modal-size-tab ${selectedSize === 'S' ? 'active' : ''}" data-modal-size="S" ${hasS ? '' : 'disabled'}>Petit</button>
+          <button type="button" class="modal-size-tab ${selectedSize === 'STD' ? 'active' : ''}" data-modal-size="STD" ${hasSTD ? '' : 'disabled'}>Standard</button>
         </div>
 
         <div class="variant-list" style="max-height:52vh;overflow-y:auto">
@@ -1134,8 +1148,8 @@ function openGroupModal(groupTile, initialSize = 'STD') {
             const count = state.cart[prod.id] || 0;
             return `
               <button type="button" class="variant-choice" data-pick-prod="${escapeHtml(prod.id)}">
-                <span>${escapeHtml(f.flavor)}</span>
-                <span class="variant-plus">${count > 0 ? `+1 (${count} au panier)` : `+ ${selectedSize}`}</span>
+                <span>${escapeHtml(displayName(f.flavor))}</span>
+                <span class="variant-plus">${count > 0 ? `+1 (${count} au panier)` : `+ ${sizeLabel(selectedSize)}`}</span>
               </button>
             `;
           }).join('')}
@@ -1200,7 +1214,8 @@ function catalogView() {
           ${PRODUCT_FAMILIES.map(f => `
             <button type="button" class="family-btn ${!query && activeFamObj.id === f.id ? 'active' : ''}" data-family="${f.id}">
               <span class="family-icon">${f.icon}</span>
-              <span>${f.label}</span>
+              <span class="family-label">${f.label}</span>
+              <span class="family-count">${state.products.filter(p => getProductFamilyId(p) === f.id).length} produits</span>
             </button>
           `).join('')}
         </div>
@@ -1214,6 +1229,7 @@ function catalogView() {
         ` : ''}
 
         <div class="search" style="margin:0 0 12px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="productSearch" placeholder="Rechercher parmi les ${state.products.length} produits…" value="${escapeHtml(state.search)}">
         </div>
 
@@ -1230,30 +1246,30 @@ function catalogView() {
                 ['S', 'STD'].forEach(sz => {
                   const prod = f.variants[sz];
                   const q = prod ? (state.cart[prod.id] || 0) : 0;
-                  if (q > 0) picked.push(`${q}× ${f.flavor} (${sz})`);
+                  if (q > 0) picked.push(`${q}× ${displayName(f.flavor)} (${sizeLabel(sz)})`);
                 });
               });
 
-              const sizeLabel = hasS && hasSTD ? 'S / STD' : (hasS ? 'S' : 'STD');
+              const sizeText = hasS && hasSTD ? 'Petit / Standard' : (hasS ? 'Petit' : 'Standard');
 
               return `
                 <article class="compact-tile dual-tile ${picked.length ? 'in-cart' : ''}">
                   <div>
-                    <div class="compact-name">${escapeHtml(tile.baseName)}</div>
+                    <div class="compact-name">${escapeHtml(displayName(tile.baseName))}</div>
                     ${picked.length
                       ? `<div class="variant-hint has-items">${picked.map(escapeHtml).join(' · ')}</div>`
-                      : `<div class="variant-hint">${tile.flavors.length} goûts · ${sizeLabel}</div>`
+                      : `<div class="variant-hint">${tile.flavors.length} goûts · ${sizeText}</div>`
                     }
                   </div>
                   <div class="size-row">
                     ${hasS ? `
                       <div class="size-slot">
-                        <button type="button" class="btn-compact-add" data-open-group="${escapeHtml(tile.groupId)}" data-size="S">+ S</button>
+                        <button type="button" class="btn-compact-add" data-open-group="${escapeHtml(tile.groupId)}" data-size="S">+ Petit</button>
                       </div>
                     ` : ''}
                     ${hasSTD ? `
                       <div class="size-slot">
-                        <button type="button" class="btn-compact-add" data-open-group="${escapeHtml(tile.groupId)}" data-size="STD">+ STD</button>
+                        <button type="button" class="btn-compact-add" data-open-group="${escapeHtml(tile.groupId)}" data-size="STD">+ Standard</button>
                       </div>
                     ` : ''}
                   </div>
@@ -1265,10 +1281,10 @@ function catalogView() {
               const inCart = (state.cart[tile.S.id] || 0) + (state.cart[tile.STD.id] || 0) > 0;
               return `
                 <article class="compact-tile dual-tile ${inCart ? 'in-cart' : ''}">
-                  <div class="compact-name">${escapeHtml(tile.baseName)}</div>
+                  <div class="compact-name">${escapeHtml(displayName(tile.baseName))}</div>
                   <div class="size-row">
-                    <div class="size-slot">${renderSizeControl(tile.S, 'S')}</div>
-                    <div class="size-slot">${renderSizeControl(tile.STD, 'STD')}</div>
+                    <div class="size-slot">${renderSizeControl(tile.S, 'Petit')}</div>
+                    <div class="size-slot">${renderSizeControl(tile.STD, 'Standard')}</div>
                   </div>
                 </article>
               `;
@@ -1283,7 +1299,7 @@ function catalogView() {
               return `
                 <article class="compact-tile ${picked.length ? 'in-cart' : ''}">
                   <div style="min-width:0">
-                    <div class="compact-name">${escapeHtml(tile.baseName)}</div>
+                    <div class="compact-name">${escapeHtml(displayName(tile.baseName))}</div>
                     ${picked.length
                       ? `<div class="variant-hint has-items">${picked.map(x => `${x.qty}× ${escapeHtml(x.name)}`).join(' · ')}</div>`
                       : `<div class="variant-hint">${tile.variants.length} types disponibles</div>`
@@ -1298,7 +1314,7 @@ function catalogView() {
             const q = state.cart[p.id] || 0;
             return `
               <article class="compact-tile ${q > 0 ? 'in-cart' : ''}">
-                <div class="compact-name">${escapeHtml(p.name)}</div>
+                <div class="compact-name">${escapeHtml(displayName(p.name))}</div>
                 ${q > 0 ? `
                   <div class="compact-stepper">
                     <button type="button" data-minus="${escapeHtml(p.id)}" aria-label="Retirer">−</button>
@@ -1323,8 +1339,8 @@ function catalogView() {
         ${items.length ? items.map(x => `
           <div class="cart-line">
             <div style="min-width:0">
-              <strong style="display:block;font-size:13px">${escapeHtml(x.product.name)}</strong>
-              <span class="muted small">${escapeHtml(x.product.category)}</span>
+              <strong style="display:block;font-size:13px">${escapeHtml(displayName(x.product.name))}</strong>
+              <span class="muted small">${escapeHtml(displayName(x.product.category))}</span>
             </div>
             <div class="qty-control">
               <button type="button" data-minus="${escapeHtml(x.id)}">−</button>
@@ -1508,8 +1524,10 @@ function profileView() {
     <div class="eyebrow">Mon compte</div>
     <h1>Profil</h1>
     <section class="card">
-      <h2>${escapeHtml(state.user.name)}</h2>
-      <p class="muted small">Rôle : ${isAdmin ? 'Administrateur' : 'Salarié'}</p>
+      <div class="profile-head">
+        <div class="avatar big">${escapeHtml(initials(state.user.name))}</div>
+        <div><h2 style="margin:0">${escapeHtml(state.user.name)}</h2><span class="role-pill">${isAdmin ? 'ADMINISTRATEUR' : 'SALARIÉ'}</span></div>
+      </div>
     </section>
     ${isAdmin ? `
     <section class="card">
@@ -1564,11 +1582,11 @@ async function adminView() {
     if (state.adminTab === 'dashboard') {
       const s = await call('adminGetStats', state.token);
       $('adminContent').innerHTML = `
-        <div class="grid">
-          <div class="card"><div class="stat">${s.activeEmployees}</div><div class="stat-label">Salariés actifs</div></div>
-          <div class="card"><div class="stat">${s.declarations}</div><div class="stat-label">Déclarations totales</div></div>
-          <div class="card"><div class="stat">${s.activeProducts}</div><div class="stat-label">Produits actifs</div></div>
-          <div class="card"><div class="stat">${s.today}</div><div class="stat-label">Aujourd’hui</div></div>
+        <div class="grid stats-grid">
+          <div class="card"><div class="stat">${s.activeEmployees}</div><div class="stat-label">salariés actifs</div></div>
+          <div class="card"><div class="stat">${s.declarations}</div><div class="stat-label">déclarations totales</div></div>
+          <div class="card"><div class="stat">${s.activeProducts}</div><div class="stat-label">produits actifs</div></div>
+          <div class="card"><div class="stat">${s.today}</div><div class="stat-label">déclarations aujourd’hui</div></div>
         </div>
         <p class="muted small">L’export Excel se fait depuis l’onglet Déclarations.</p>
       `;
@@ -1587,13 +1605,12 @@ async function adminView() {
           <button class="btn btn-primary btn-block" id="addEmployee" disabled>Créer le compte</button>
         </section>
         <section class="card">
-          <h2>Comptes existants</h2>
-          <div class="table-wrap">
-            <table class="data-table">
-              <tr><th>Nom</th><th>Rôle</th><th>Actif</th><th></th></tr>
-              ${a.map(e => `<tr><td>${escapeHtml(e.nomComplet)}</td><td>${e.role === 'ADMIN' ? 'Admin' : 'Salarié'}</td><td><span class="status-dot ${e.actif ? '' : 'off'}"></span>${e.actif ? 'Actif' : 'Inactif'}</td><td><button class="chip ${e.actif ? 'chip-danger' : ''}" data-toggle="${escapeHtml(e.id)}" data-active="${!e.actif}">${e.actif ? 'Désactiver' : 'Activer'}</button></td></tr>`).join('')}
-            </table>
+          <div class="row-between"><h2>Comptes existants</h2><span class="count-pill">${a.length} salarié${a.length > 1 ? 's' : ''}</span></div>
+          <div class="search" style="margin:0 0 8px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="empSearch" placeholder="Rechercher un salarié…">
           </div>
+          <div id="empList"></div>
         </section>
       `;
       const syncEmpBtn = () => { $('addEmployee').disabled = !($('newEmpFirst').value.trim() && $('newEmpLast').value.trim() && $('newEmpPin').value.length === 6); };
@@ -1611,14 +1628,26 @@ async function adminView() {
           toast(e.message);
         }
       };
-      document.querySelectorAll('[data-toggle]').forEach(b => b.onclick = async () => {
-        try {
-          await call('adminSetEmployeeActive', state.token, b.dataset.toggle, b.dataset.active === 'true');
-          adminView();
-        } catch (e) {
-          toast(e.message);
-        }
-      });
+      const renderEmpList = (q = '') => {
+        const rows = a.filter(e => e.nomComplet.toLowerCase().includes(q.trim().toLowerCase()));
+        $('empList').innerHTML = rows.length ? rows.map(e => `
+          <div class="admin-row">
+            <div class="avatar">${escapeHtml(initials(e.nomComplet))}</div>
+            <div class="grow"><div class="admin-row-name">${escapeHtml(e.nomComplet)}</div><span class="tag-pill">${e.role === 'ADMIN' ? 'ADMIN' : 'SALARIÉ'}</span></div>
+            <span class="small muted"><span class="status-dot ${e.actif ? '' : 'off'}"></span>${e.actif ? 'Actif' : 'Inactif'}</span>
+            <button class="chip ${e.actif ? 'chip-danger' : ''}" data-toggle="${escapeHtml(e.id)}" data-active="${!e.actif}">${e.actif ? 'Désactiver' : 'Activer'}</button>
+          </div>`).join('') : '<div class="empty">Aucun salarié ne correspond à la recherche.</div>';
+        document.querySelectorAll('[data-toggle]').forEach(b => b.onclick = async () => {
+          try {
+            await call('adminSetEmployeeActive', state.token, b.dataset.toggle, b.dataset.active === 'true');
+            adminView();
+          } catch (e) {
+            toast(e.message);
+          }
+        });
+      };
+      renderEmpList();
+      $('empSearch').oninput = e => renderEmpList(e.target.value);
     }
 
     if (state.adminTab === 'products') {
@@ -1676,8 +1705,12 @@ async function adminView() {
           ? a.filter(p => p.NomProduit.toLowerCase().includes(q) || p.Categorie.toLowerCase().includes(q))
           : a;
 
+        const groups = {};
+        filtered.forEach(p => { (groups[p.Categorie] = groups[p.Categorie] || []).push(p); });
         $('adminProdList').innerHTML = filtered.length
-          ? filtered.map(p => {
+          ? Object.keys(groups).sort((x, y) => x.localeCompare(y, 'fr')).map(cat => `
+              <div class="group-head"><h3>${escapeHtml(displayName(cat))}</h3><span class="count-pill">${groups[cat].length}</span></div>
+              ${groups[cat].map(p => {
               const active = boolClient(p.Actif);
               return `
                 <div class="prod-admin-row ${active ? '' : 'is-inactive'}">
@@ -1696,7 +1729,7 @@ async function adminView() {
                   </div>
                 </div>
               `;
-            }).join('')
+              }).join('')}`).join('')
           : '<div class="empty">Aucun produit ne correspond à la recherche.</div>';
 
         document.querySelectorAll('[data-editprod]').forEach(b => b.onclick = () => {
@@ -1757,10 +1790,16 @@ async function adminView() {
 
     if (state.adminTab === 'declarations') {
       const a = await call('adminGetDeclarations', state.token, 200);
+      const employees = [...new Set(a.map(d => d.employee))].sort((x, y) => x.localeCompare(y, 'fr'));
       $('adminContent').innerHTML = `
         <section class="card">
           <h2>Dernières déclarations</h2>
-          ${a.length ? a.map(d => `<div class="cart-line"><div><strong>${escapeHtml(d.employee)}</strong><div class="small muted">${moneyDate(d.date)}</div><div class="small">${d.items.map(i => `${escapeHtml(i.name)} × ${i.quantity}`).join(' · ')}</div></div></div>`).join('') : `<div class="empty-state"><div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></div><h3>Aucune déclaration pour le moment</h3><p class="muted">Les paniers confirmés par les salariés apparaîtront ici.</p></div>`}
+          <div class="decl-filters">
+            <div><label class="f" for="declSearch">Rechercher</label><input class="field-input" id="declSearch" placeholder="Produit, salarié…"></div>
+            <div><label class="f" for="declEmp">Salarié</label><select class="field-input" id="declEmp"><option value="">Tous les salariés</option>${employees.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')}</select></div>
+            <div><label class="f" for="declPeriod">Période</label><select class="field-input" id="declPeriod"><option value="">Tout</option><option value="today">Aujourd’hui</option><option value="week">Cette semaine</option><option value="month">Ce mois-ci</option></select></div>
+          </div>
+          <div id="declList"></div>
         </section>
         <button class="btn btn-secondary btn-block" id="exportCsv" ${a.length ? '' : 'disabled'}>Exporter en Excel</button>
         ${a.length ? `
@@ -1768,7 +1807,43 @@ async function adminView() {
           <button class="btn btn-danger btn-block" id="clearHistory">Supprimer tout l’historique</button>
         ` : ''}
       `;
-      $('exportCsv').onclick = exportCsv;
+      const declFiltered = () => {
+        const q = $('declSearch').value.trim().toLowerCase();
+        const emp = $('declEmp').value;
+        const period = $('declPeriod').value;
+        const now = new Date();
+        return a.filter(d => {
+          if (emp && d.employee !== emp) return false;
+          if (q && !(d.employee.toLowerCase().includes(q) || d.items.some(i => i.name.toLowerCase().includes(q)))) return false;
+          if (period) {
+            const dt = new Date(d.date);
+            if (period === 'today' && dt.toDateString() !== now.toDateString()) return false;
+            if (period === 'week' && (now - dt) > 7 * 24 * 3600 * 1000) return false;
+            if (period === 'month' && (dt.getMonth() !== now.getMonth() || dt.getFullYear() !== now.getFullYear())) return false;
+          }
+          return true;
+        });
+      };
+      const renderDeclList = () => {
+        const rows = declFiltered();
+        $('declList').innerHTML = rows.length ? rows.map(d => `<div class="admin-row"><div class="avatar">${escapeHtml(initials(d.employee))}</div><div class="grow"><div class="admin-row-name">${escapeHtml(d.employee)}</div><div class="small muted">${moneyDate(d.date)} · ${d.items.map(i => `${escapeHtml(displayName(i.name))} × ${i.quantity}`).join(' · ')}</div></div><span class="count-pill">${d.items.reduce((sum, i) => sum + i.quantity, 0)} article${d.items.reduce((sum, i) => sum + i.quantity, 0) > 1 ? 's' : ''}</span></div>`).join('')
+          : `<div class="empty-state"><div class="empty-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></div><h3>Aucune déclaration</h3><p class="muted">${a.length ? 'Aucun résultat avec ces filtres.' : 'Les paniers confirmés par les salariés apparaîtront ici.'}</p></div>`;
+        $('exportCsv').disabled = !rows.length;
+      };
+      renderDeclList();
+      ['declSearch', 'declEmp', 'declPeriod'].forEach(id => { $(id).oninput = renderDeclList; $(id).onchange = renderDeclList; });
+      $('exportCsv').onclick = () => {
+        const rows = declFiltered();
+        const hasFilter = $('declSearch').value.trim() || $('declEmp').value || $('declPeriod').value;
+        if (!hasFilter) return exportCsv();
+        const lines = [['Salarié', 'Date', 'Produit', 'Quantité']];
+        rows.forEach(d => d.items.forEach(i => lines.push([d.employee, moneyDate(d.date), i.name, i.quantity])));
+        const csv = '\uFEFF' + lines.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+        const link = document.createElement('a');
+        link.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+        link.download = 'panier-plus-export-filtre.csv';
+        link.click();
+      };
 
       if ($('clearHistory')) {
         let confirmStep = false;
