@@ -316,11 +316,17 @@ const localBackend = {
 
     const products = getTable(DB_KEYS.PRODUCTS);
     const detailedItems = items.map(item => {
-      const prod = products.find(p => p.IDProduit === item.id);
+      const sepIdx = String(item.id).indexOf('::');
+      const prodId = sepIdx !== -1 ? String(item.id).slice(0, sepIdx) : item.id;
+      const variant = sepIdx !== -1 ? String(item.id).slice(sepIdx + 2) : '';
+      const prod = products.find(p => p.IDProduit === prodId);
       if (!prod || !prod.Actif) throw new Error('Produit indisponible.');
+      const baseName = variant
+        ? String(prod.NomProduit).replace(/\s*\([^()]*\)\s*$/, '').trim()
+        : prod.NomProduit;
       return {
         id: prod.IDProduit,
-        name: prod.NomProduit,
+        name: variant ? `${baseName} — ${variant}` : prod.NomProduit,
         category: prod.Categorie,
         unit: prod.Unite,
         quantity: Number(item.quantity) || 1
@@ -1425,14 +1431,14 @@ function cartItems() {
       if (!base) return null;
 
       const parsed = variant ? parseVariantProduct(base) : null;
-      const displayName = variant
+      const shownName = variant
         ? `${parsed ? parsed.baseName : base.name} — ${variant}`
         : base.name;
 
       return {
         id: cartKey,
         productId: base.id,
-        product: { ...base, name: displayName },
+        product: { ...base, name: displayName(shownName), category: displayName(base.category) },
         quantity
       };
     })
