@@ -1607,14 +1607,14 @@ async function adminView() {
             <div class="field"><label for="newEmpFirst">Prénom</label><input id="newEmpFirst" placeholder="Ex. Marie"></div>
             <div class="field"><label for="newEmpLast">Nom</label><input id="newEmpLast" placeholder="Ex. Dupont"></div>
           </div>
-          <div class="field"><label for="newEmpPin">Code PIN</label><input id="newEmpPin" placeholder="••••••" maxlength="6" inputmode="numeric"><p class="help">6 chiffres, propre à chaque salarié. Il servira à se connecter sur la borne.</p></div>
+          <div class="field"><label for="newEmpPin">Code PIN</label><input id="newEmpPin" type="password" autocomplete="new-password" placeholder="••••••" maxlength="6" inputmode="numeric"><p class="help">6 chiffres, propre à chaque salarié. Il servira à se connecter sur la borne.</p></div>
           <button class="btn btn-primary btn-block" id="addEmployee" disabled>Créer le compte</button>
         </section>
         <section class="card">
           <div class="row-between"><h2>Comptes existants</h2><span class="count-pill">${a.length} salarié${a.length > 1 ? 's' : ''}</span></div>
           <div class="search" style="margin:0 0 8px">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="empSearch" placeholder="Rechercher un salarié…">
+            <input id="empSearch" placeholder="Rechercher un salarié…" value="${escapeHtml(state.empSearch || '')}">
           </div>
           <div id="empList"></div>
         </section>
@@ -1652,8 +1652,8 @@ async function adminView() {
           }
         });
       };
-      renderEmpList();
-      $('empSearch').oninput = e => renderEmpList(e.target.value);
+      renderEmpList(state.empSearch || '');
+      $('empSearch').oninput = e => { state.empSearch = e.target.value; renderEmpList(e.target.value); };
     }
 
     if (state.adminTab === 'products') {
@@ -1699,7 +1699,7 @@ async function adminView() {
         <section class="card">
           <div class="admin-list-header">
             <h2>Catalogue (${a.length})</h2>
-            <input id="adminProdSearch" class="admin-mini-search" placeholder="Filtrer un produit ou une catégorie…">
+            <input id="adminProdSearch" class="admin-mini-search" placeholder="Filtrer un produit ou une catégorie…" value="${escapeHtml(state.adminProdSearch || '')}">
           </div>
           <div id="adminProdList"></div>
         </section>
@@ -1766,7 +1766,8 @@ async function adminView() {
       $('prodCat').onchange = syncProdBtn;
       renderAdminProdList();
 
-      $('adminProdSearch').oninput = e => renderAdminProdList(e.target.value);
+      renderAdminProdList(state.adminProdSearch || '');
+      $('adminProdSearch').oninput = e => { state.adminProdSearch = e.target.value; renderAdminProdList(e.target.value); };
 
       $('cancelEditProd').onclick = () => {
         $('prodId').value = '';
